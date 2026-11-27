@@ -9,6 +9,18 @@ const PUBLIC_PATHS = [/^\/auctions\/[^/]+\/watch\/?$/];
 export function proxy(request: NextRequest) {
   const { pathname, search, searchParams } = request.nextUrl;
 
+  // Local development against a tunnelled backend (ngrok): set NEXT_PUBLIC_API_URL=/backend and
+  // API_PROXY_TARGET=https://<tunnel>. The browser then calls this origin (no CORS), and the server-side hop
+  // adds the header that skips ngrok's browser warning page, which would otherwise replace every API reply.
+  if (pathname === "/backend" || pathname.startsWith("/backend/")) {
+    const target = process.env.API_PROXY_TARGET;
+    if (!target) return new NextResponse("API_PROXY_TARGET is not set", { status: 404 });
+    const url = new URL(pathname.slice("/backend".length) + search, target);
+    const headers = new Headers(request.headers);
+    headers.set("ngrok-skip-browser-warning", "1");
+    return NextResponse.rewrite(url, { request: { headers } });
+  }
+
   // Old "/?login=true&redirect=…" links: sign-in no longer lives on the landing page.
   if (pathname === "/") {
     if (searchParams.get("login") !== "true") return NextResponse.next();
@@ -34,5 +46,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/dashboard/:path*", "/profile/:path*", "/stream/:path*", "/stream", "/auctions/:path*", "/auctions"],
+  matcher: ["/backend/:path*", "/", "/dashboard/:path*", "/profile/:path*", "/stream/:path*", "/stream", "/auctions/:path*", "/auctions"],
 };

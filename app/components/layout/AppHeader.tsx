@@ -7,6 +7,7 @@ import { ButtonLink, Logo, cn } from "@/app/components/ui";
 import { getStoredUser, loginHref, type StoredUser } from "@/lib/session";
 import { MobileTabBar } from "./MobileTabBar";
 import { UserMenu } from "./UserMenu";
+import { useInWorkspace } from "./Workspace";
 
 export const APP_NAV = [
   { href: "/dashboard", label: "Home", icon: "ri-home-5-line" },
@@ -41,30 +42,30 @@ export function AppHeader({
   badges?: Partial<Record<string, React.ReactNode>>;
 }) {
   const pathname = usePathname();
+  const inWorkspace = useInWorkspace();
   const [stored, setStored] = useState<StoredUser | null>(null);
   const [ready, setReady] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     setStored(getStoredUser());
     setReady(true);
-    const onScroll = () => setScrolled(window.scrollY > 4);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   const user = userProp ?? stored;
+
+  // Inside the workspace the sidebar is the navigation; a page can still pass actions through `trailing`.
+  if (inWorkspace) {
+    return trailing ? <div className="flex justify-end px-4 pt-4 sm:px-8">{trailing}</div> : null;
+  }
 
   return (
     <>
       <header
         className={cn(
-          "sticky top-0 z-40 border-b pt-[env(safe-area-inset-top)] bg-canvas/85 backdrop-blur-xl transition-[border-color,box-shadow] duration-200 supports-[backdrop-filter]:bg-canvas/70",
-          scrolled ? "border-line shadow-xs" : "border-transparent",
+          "admin-shell sticky top-0 z-40 border-b border-line bg-canvas/90 pt-[env(safe-area-inset-top)] backdrop-blur"
         )}
       >
-        <div className={cn("mx-auto flex h-14 w-full items-center gap-3 px-4 sm:h-16 sm:px-6 lg:px-8", maxWidth)}>
+        <div className={cn("mx-auto flex h-12 w-full items-center gap-3 px-4 sm:px-6 lg:px-8", maxWidth)}>
           {leading}
           <Logo size="sm" href="/dashboard" className="flex-shrink-0" />
           {context && (
@@ -77,7 +78,7 @@ export function AppHeader({
           {showNav && (
             <nav
               aria-label="Primary"
-              className="ml-2 hidden items-center gap-0.5 rounded-[13px] border border-line bg-well p-1 md:flex"
+              className="ml-2 hidden items-center gap-0.5 md:flex"
             >
               {APP_NAV.map((item) => {
                 const active = pathname === item.href || pathname.startsWith(item.href + "/");
@@ -87,13 +88,11 @@ export function AppHeader({
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 text-[13px] transition-colors",
-                      active
-                        ? "bg-raised font-semibold text-white ring-1 ring-inset ring-line-accent"
-                        : "font-medium text-fg-muted hover:bg-surface-2 hover:text-fg",
+                      "flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[13px] transition-colors",
+                      active ? "bg-surface-2 font-medium text-fg" : "text-fg-muted hover:bg-surface-2/60 hover:text-fg",
                     )}
                   >
-                    <i className={cn(item.icon, "text-[15px]", active ? "text-accent-soft" : "text-fg-subtle")} aria-hidden />
+                    <i className={cn(item.icon, "text-base", active ? "text-fg" : "text-fg-subtle")} aria-hidden />
                     {item.label}
                     {badges?.[item.href]}
                   </Link>

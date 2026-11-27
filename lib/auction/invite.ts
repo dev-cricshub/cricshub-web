@@ -45,5 +45,11 @@ export function clearPendingInvite() {
 
 /** Invite codes are 8 characters from an alphabet without look-alikes; accept any case and stray spaces. */
 export function normalizeInviteCode(raw: string): string {
-  return decodeURIComponent(raw).trim().toUpperCase();
+  let text = raw;
+  try {
+    text = decodeURIComponent(raw);
+  } catch {
+    /* a malformed %-escape in a pasted link: use it as typed; the server will say it's not a valid code */
+  }
+  return text.trim().toUpperCase();
 }

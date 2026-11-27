@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Badge, Button, Modal, cn, controlClasses } from "@/app/components/ui";
+import { AppHeader } from "@/app/components/layout/AppHeader";
+import { Badge, Button, EmptyState, Modal, Skeleton, cn, controlClasses } from "@/app/components/ui";
+import { useAuctionLoadError } from "@/lib/auction/store";
 import { playerTone, statusTone } from "@/lib/auction/format";
 import type { Auction, AuctionStatus, PlayerState } from "@/lib/auction/types";
 import { PLAYER_STATE_LABEL, STATUS_LABEL } from "@/lib/auction/types";
@@ -33,8 +35,42 @@ export function downloadText(filename: string, text: string) {
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+  // Safari and Firefox start the download after click() returns; revoking right away can cancel it.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/**
+ * What an auction page shows before it has an auction: a skeleton while loading, a retry when the server
+ * or network failed, and "not found" only when the server says so.
+ */
+export function AuctionLoadState({ auctionId, notFound, notFoundDescription }: { auctionId: string; notFound: boolean; notFoundDescription?: string }) {
+  const { error, retry } = useAuctionLoadError(auctionId);
+  return (
+    <>
+      <AppHeader />
+      <main className="container-page py-10">
+        {notFound ? (
+          <EmptyState icon="ri-auction-line" title="Auction not found" description={notFoundDescription} />
+        ) : error ? (
+          <EmptyState
+            icon="ri-wifi-off-line"
+            title="Couldn't load this auction"
+            description={error}
+            action={
+              <Button icon="ri-refresh-line" onClick={retry}>
+                Try again
+              </Button>
+            }
+          />
+        ) : (
+          <Skeleton className="h-40 w-full" />
+        )}
+      </main>
+    </>
+  );
 }
 
 const LINKS = [

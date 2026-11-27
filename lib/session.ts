@@ -75,5 +75,12 @@ export function requestLogin(redirect?: string) {
 
 /** Only allow same-origin relative paths — blocks open-redirect injection. */
 export function safeRedirect(path: string | null | undefined, fallback = "/dashboard") {
-  return path && path.startsWith("/") && !path.startsWith("//") ? path : fallback;
+  // Browsers read "\" as "/", so "/\evil.com" is "//evil.com". Control characters are stripped by URL parsing.
+  if (!path || !path.startsWith("/") || /^\/[\\/]/.test(path) || /[\u0000-\u001f\\]/.test(path)) return fallback;
+  try {
+    const url = new URL(path, "https://cricshub.invalid");
+    return url.origin === "https://cricshub.invalid" ? path : fallback;
+  } catch {
+    return fallback;
+  }
 }

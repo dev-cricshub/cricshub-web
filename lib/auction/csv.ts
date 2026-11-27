@@ -33,24 +33,47 @@ export function normalizePhone(raw: string | null | undefined): string | null {
   return /^\d{10}$/.test(digits) ? digits : null;
 }
 
-function splitCsvLine(line: string): string[] {
-  const cells: string[] = [];
+/**
+ * Splits CSV text into records, honouring quotes (a quoted cell may hold commas, "" and line breaks).
+ * Each record keeps the file line it starts on, so errors point at the line the user sees. Blank lines are skipped.
+ */
+function csvRecords(text: string): { line: number; cells: string[] }[] {
+  const records: { line: number; cells: string[] }[] = [];
+  let cells: string[] = [];
   let current = "";
   let quoted = false;
-  for (let i = 0; i < line.length; i += 1) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (quoted && line[i + 1] === '"') {
+  let line = 1;
+  let startLine = 1;
+  const endRecord = () => {
+    cells.push(current.trim());
+    if (cells.some((c) => c !== "")) records.push({ line: startLine, cells });
+    cells = [];
+    current = "";
+  };
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') {
         current += '"';
         i += 1;
-      } else quoted = !quoted;
-    } else if (ch === "," && !quoted) {
+      } else if (ch === '"') quoted = false;
+      else {
+        if (ch === "\n") line += 1;
+        current += ch;
+      }
+    } else if (ch === '"') quoted = true;
+    else if (ch === ",") {
       cells.push(current.trim());
       current = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i += 1;
+      endRecord();
+      line += 1;
+      startLine = line;
     } else current += ch;
   }
-  cells.push(current.trim());
-  return cells;
+  endRecord();
+  return records;
 }
 
 function roleOf(value: string): PlayerRole | null {
@@ -70,28 +93,24 @@ function roleOf(value: string): PlayerRole | null {
 }
 
 export function parsePlayerCsv(text: string, startOrder: number): CsvPreview {
-  const lines = text
-    .replace(/^\uFEFF/, "")
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
+  const records = csvRecords(text.replace(/^\uFEFF/, ""));
   const errors: CsvRowError[] = [];
   const players: CsvPreview["players"] = [];
-  if (!lines.length) return { players, errors: [{ row: 1, message: "The file is empty." }] };
+  if (!records.length) return { players, errors: [{ row: 1, message: "The file is empty." }] };
 
   // With a header, columns are matched by name in any order (unknown ones ignored); without one, in HEADER order.
   let start = 0;
   let columns = HEADER;
-  const head = splitCsvLine(lines[0]).map((c) => c.toLowerCase());
+  const head = records[0].cells.map((c) => c.toLowerCase());
   if (head.includes("name")) {
     start = 1;
     columns = head.map((h) => HEADER.find((k) => k.toLowerCase() === h) ?? "");
   }
 
   const seen = new Set<string>();
-  for (let i = start; i < lines.length; i += 1) {
-    const row = i + 1;
-    const cells = splitCsvLine(lines[i]);
+  const seenPhones = new Set<string>();
+  for (let i = start; i < records.length; i += 1) {
+    const { line: row, cells } = records[i];
     const cell = (key: string) => {
       const at = columns.indexOf(key);
       return at >= 0 ? (cells[at] ?? "") : "";
@@ -115,8 +134,8 @@ export function parsePlayerCsv(text: string, startOrder: number): CsvPreview {
       continue;
     }
     const basePrice = Number(baseRaw.replace(/[,₹\s]/g, ""));
-    if (!Number.isFinite(basePrice) || basePrice <= 0) {
-      errors.push({ row, message: `${name}: base price must be a number above zero.` });
+    if (!Number.isSafeInteger(basePrice) || basePrice <= 0) {
+      errors.push({ row, message: `${name}: base price must be a whole number above zero.` });
       continue;
     }
     const key = name.toLowerCase();
@@ -129,15 +148,24 @@ export function parsePlayerCsv(text: string, startOrder: number): CsvPreview {
       errors.push({ row, message: `${name}: phone must be a 10-digit mobile number.` });
       continue;
     }
-    seen.add(key);
+    if (phone && seenPhones.has(phone)) {
+      errors.push({ row, message: `${name}: phone ${phone} is already used by another player in this file.` });
+      continue;
+    }
     const matches = Number(matchesRaw);
+    if (matchesRaw && (!Number.isInteger(matches) || matches < 0)) {
+      errors.push({ row, message: `${name}: matches must be a whole number, 0 or more.` });
+      continue;
+    }
+    seen.add(key);
+    if (phone) seenPhones.add(phone);
     players.push({
       name,
       role,
       nationality,
       category: category.toUpperCase(),
       basePrice,
-      matches: matchesRaw && Number.isFinite(matches) ? matches : 0,
+      matches: matchesRaw ? matches : 0,
       battingAvg: battingAvg || "—",
       bowlingAvg: bowlingAvg || "—",
       phone: phone || null,
@@ -147,10 +175,17 @@ export function parsePlayerCsv(text: string, startOrder: number): CsvPreview {
   return { players, errors };
 }
 
+/** One CSV cell: quoted when needed, and spreadsheet formulas (=, +, -, @) neutralised. */
+export function csvCell(value: string | number): string {
+  let text = String(value);
+  if (typeof value === "string" && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
 export function squadsToCsv(rows: { team: string; player: string; role: string; price: number; base: number }[]): string {
   const lines = ["team,player,role,soldPrice,basePrice"];
   for (const row of rows) {
-    lines.push([row.team, row.player, row.role, row.price, row.base].join(","));
+    lines.push([row.team, row.player, row.role, row.price, row.base].map(csvCell).join(","));
   }
   return lines.join("\n");
 }

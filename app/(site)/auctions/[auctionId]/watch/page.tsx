@@ -1,33 +1,25 @@
 "use client";
 
-import { useParams } from "next/navigation";
-import { AppHeader } from "@/app/components/layout/AppHeader";
+import { Suspense } from "react";
+import { useParams, useSearchParams } from "next/navigation";
 import { Watch } from "@/app/components/auction/Watch";
-import { EmptyState, Skeleton } from "@/app/components/ui";
+import { Skeleton } from "@/app/components/ui";
 import { useAuction } from "@/lib/auction/store";
+import { AuctionLoadState } from "@/app/components/auction/chrome";
 
 export default function WatchPage() {
+  return (
+    <Suspense fallback={<Skeleton className="m-8 h-40" />}>
+      <WatchPageInner />
+    </Suspense>
+  );
+}
+
+/** Spectator view. `?screen=big` is the projector layout: no site chrome, readable from across the room. */
+function WatchPageInner() {
   const params = useParams<{ auctionId: string }>();
+  const bigScreen = useSearchParams().get("screen") === "big";
   const auction = useAuction(params.auctionId);
-  if (auction === undefined) {
-    return (
-      <>
-        <AppHeader />
-        <main className="container-page py-10">
-          <Skeleton className="h-40 w-full" />
-        </main>
-      </>
-    );
-  }
-  if (!auction) {
-    return (
-      <>
-        <AppHeader />
-        <main className="container-page py-10">
-          <EmptyState icon="ri-auction-line" title="Auction not found" />
-        </main>
-      </>
-    );
-  }
-  return <Watch auction={auction} />;
+  if (!auction) return <AuctionLoadState auctionId={params.auctionId} notFound={auction === null} />;
+  return <Watch auction={auction} bigScreen={bigScreen} />;
 }

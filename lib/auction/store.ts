@@ -38,7 +38,10 @@ type Listener = () => void;
 const listeners = new Set<Listener>();
 const docs = new Map<string, Auction>();
 const missing = new Set<string>();
+/** Auctions that failed to load for a reason other than "not found" (network, 5xx), with the message. */
+const loadErrors = new Map<string, string>();
 let listCache: AuctionListItem[] | null = null;
+let listError: string | null = null;
 
 function emit() {
   listeners.forEach((fn) => fn());
@@ -64,17 +67,22 @@ async function request<T>(method: string, path: string, opts: RequestOptions = {
     body = ""; // Google's load balancer rejects body-less POSTs without Content-Length.
   }
   // One key per user action; the server replays the original result if the request is retried.
+  // If the connection drops, the request is retried once with the same key, so a bid or sale the server
+  // already applied is replayed rather than applied twice.
   if (opts.idempotent) headers.set("Idempotency-Key", crypto.randomUUID());
   const qs = opts.query ? `?${new URLSearchParams(opts.query)}` : "";
 
-  let res: Response;
-  try {
-    res = await fetch(`${BASE}${path}${qs}`, { method, headers, body, credentials: "include" });
-  } catch {
-    return { ok: false, error: "Could not reach CricsHub. Check your connection and try again." };
+  let res: Response | null = null;
+  for (let attempt = 0; attempt < (opts.idempotent ? 2 : 1) && !res; attempt++) {
+    try {
+      res = await fetch(`${BASE}${path}${qs}`, { method, headers, body, credentials: "include" });
+    } catch {
+      if (attempt === 0 && opts.idempotent) await new Promise((r) => setTimeout(r, 800));
+    }
   }
+  if (!res) return { ok: false, error: "Could not reach CricsHub. Check your connection and try again.", code: "NETWORK" };
   if (res.status === 401 && !opts.anonymous) {
-    requestLogin(typeof window !== "undefined" ? window.location.pathname : undefined);
+    requestLogin(typeof window !== "undefined" ? window.location.pathname + window.location.search : undefined);
     return { ok: false, error: "Sign in to use auctions.", code: "UNAUTHENTICATED" };
   }
   const text = await res.text();
@@ -85,8 +93,14 @@ async function request<T>(method: string, path: string, opts: RequestOptions = {
     json = text;
   }
   if (!res.ok) {
-    const err = (json as { error?: { code?: string; message?: string; fields?: { path: string; message: string }[] } } | null)?.error;
-    return { ok: false, error: err?.message ?? `Request failed (${res.status}).`, code: err?.code, fields: err?.fields };
+    const raw = (json as { error?: unknown } | null)?.error;
+    // Spring's default error body has error as a string; ours has { code, message, fields }.
+    const err = raw && typeof raw === "object" ? (raw as { code?: string; message?: string; fields?: { path: string; message: string }[] }) : undefined;
+    return { ok: false, error: err?.message ?? `Request failed (${res.status}).`, code: err?.code ?? `HTTP_${res.status}`, fields: err?.fields };
+  }
+  // Every auction endpoint answers JSON (CSV exports use csv() below); text here is a proxy or error page.
+  if (typeof json === "string") {
+    return { ok: false, error: "CricsHub sent an unexpected response. Try again.", code: "BAD_RESPONSE" };
   }
   return { ok: true, value: json as T };
 }
@@ -176,18 +190,38 @@ async function mutate(
     if (result.code === "STALE_STATE") return { ...result, error: "Updated from another device. Showing the latest." };
     return result;
   }
+  if (!isServerAuction(result.value)) {
+    // The change went through but the reply wasn't an auction; reload so the screen shows the real state.
+    await refresh(id);
+    const doc = docs.get(id);
+    return doc ? { ok: true, value: doc } : { ok: false, error: "Saved, but could not reload the auction.", code: "BAD_RESPONSE" };
+  }
   return { ok: true, value: store(result.value) };
+}
+
+function isServerAuction(v: unknown): v is ServerAuction {
+  const a = v as ServerAuction | null;
+  return !!a && typeof a === "object" && typeof a.id === "string" && Array.isArray(a.teams) && Array.isArray(a.players) && Array.isArray(a.bids) && Array.isArray(a.events);
 }
 
 async function refresh(id: string): Promise<void> {
   const result = await request<ServerAuction>("GET", `/${id}`);
-  if (result.ok) {
+  if (result.ok && isServerAuction(result.value)) {
+    loadErrors.delete(id);
     store(result.value);
-  } else if (!docs.has(id)) {
-    // Not found, private, signed out or unreachable: stop the loading state.
-    missing.add(id);
-    emit();
+    return;
   }
+  if (docs.has(id)) return; // keep showing what we have; the socket or the next refresh catches up
+  const code = result.ok ? "BAD_RESPONSE" : result.code;
+  if (code === "NOT_FOUND" || code === "FORBIDDEN" || code === "BAD_REQUEST" || code === "HTTP_404" || code === "HTTP_403" || code === "HTTP_400") {
+    // Not found or not visible to you.
+    missing.add(id);
+    loadErrors.delete(id);
+  } else {
+    // Network trouble or a server error: say so and offer a retry instead of "not found".
+    loadErrors.set(id, result.ok ? "CricsHub sent an unexpected response." : result.error);
+  }
+  emit();
 }
 
 /** CSV exports straight from the server. */
@@ -204,13 +238,32 @@ async function csv(path: string): Promise<ServiceResult<string>> {
   }
 }
 
+/** Every page of a list query (the API caps pageSize at 100). */
+async function fetchAllPages(query: Record<string, string>): Promise<ServiceResult<AuctionListItem[]>> {
+  const pageSize = 100;
+  const rows: AuctionListItem[] = [];
+  for (let page = 1; page <= 20; page++) {
+    const result = await request<{ items: AuctionListItem[]; total?: number }>("GET", "", { query: { ...query, page: String(page), pageSize: String(pageSize) } });
+    if (!result.ok) return result;
+    if (!Array.isArray(result.value?.items)) return { ok: false, error: "CricsHub sent an unexpected response.", code: "BAD_RESPONSE" };
+    rows.push(...result.value.items);
+    const total = result.value.total;
+    if (result.value.items.length < pageSize || (total != null && rows.length >= total)) break;
+  }
+  return { ok: true, value: rows };
+}
+
 async function refreshList(): Promise<void> {
-  const [active, archived] = await Promise.all([
-    request<{ items: AuctionListItem[] }>("GET", "", { query: { pageSize: "100" } }),
-    request<{ items: AuctionListItem[] }>("GET", "", { query: { pageSize: "100", status: "archived" } }),
-  ]);
-  if (!active.ok) return;
-  listCache = [...active.value.items, ...(archived.ok ? archived.value.items : [])].map((row) => ({
+  const [active, archived] = await Promise.all([fetchAllPages({}), fetchAllPages({ status: "archived" })]);
+  if (!active.ok) {
+    // Keep showing the last good list; on first load, stop the skeleton and show the error.
+    listError = active.error;
+    if (listCache == null) listCache = [];
+    emit();
+    return;
+  }
+  listError = null;
+  listCache = [...active.value, ...(archived.ok ? archived.value : [])].map((row) => ({
     ...row,
     tournament: row.tournament ?? "",
     startsAt: row.startsAt ?? "",
@@ -421,13 +474,27 @@ function subscribe(id: string): () => void {
     return () => release(id);
   }
   const token = localStorage.getItem("jwtToken");
+  let failures = 0;
   const client = new Client({
     webSocketFactory: () => new SockJS(`${API_BASE}/ws`),
     connectHeaders: token ? { Authorization: `Bearer ${token}` } : {},
     reconnectDelay: 3000,
     heartbeatIncoming: 10000,
     heartbeatOutgoing: 10000,
+    // The server refused us (private auction, expired token): stop reconnecting every 3s. Screens still
+    // load over HTTP, and the focus refresh below keeps them reasonably fresh.
+    onStompError: (frame) => {
+      const reason = `${frame.headers.message ?? ""} ${frame.body ?? ""}`;
+      if (/denied|forbidden|unauthori[sz]ed|not allowed|access/i.test(reason)) void client.deactivate();
+    },
+    onWebSocketClose: () => {
+      // Back off while the server is unreachable: 3s, 6s, 12s… up to a minute.
+      failures += 1;
+      client.reconnectDelay = Math.min(3000 * 2 ** Math.min(failures, 5), 60000);
+    },
     onConnect: () => {
+      failures = 0;
+      client.reconnectDelay = 3000;
       client.subscribe(`/topic/auction.${id}`, (msg: IMessage) => {
         try {
           const data = JSON.parse(msg.body) as { auction?: ServerAuction };
@@ -492,4 +559,23 @@ export function useAuction(id: string): Auction | null | undefined {
   }, [id]);
   if (missing.has(id)) return null;
   return docs.get(id);
+}
+
+/** Why an auction couldn't load (network or server error), or null. Distinct from "not found". */
+export function useAuctionLoadError(id: string): { error: string | null; retry: () => void } {
+  useStoreVersion();
+  return {
+    error: docs.has(id) ? null : (loadErrors.get(id) ?? null),
+    retry: () => {
+      loadErrors.delete(id);
+      emit();
+      void refresh(id);
+    },
+  };
+}
+
+/** Why the auction list couldn't load, or null. */
+export function useAuctionListError(): { error: string | null; retry: () => void } {
+  useStoreVersion();
+  return { error: listError, retry: () => void refreshList() };
 }

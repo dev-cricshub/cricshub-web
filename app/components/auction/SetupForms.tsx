@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Select } from "@/app/components/auction/chrome";
 import { ReviewQueue, useRegistrations } from "@/app/components/auction/Registrations";
 import { Button, Field, Input, Textarea, useToast } from "@/app/components/ui";
@@ -14,6 +14,24 @@ import { PLAYER_ROLES, ROLE_LABEL } from "@/lib/auction/types";
 
 export const TEAM_COLORS = ["#1E88E5", "#E2B94B", "#C46B4E", "#8A9BA8", "#207BBE", "#273687", "#3D8F6E", "#A15C8A"];
 export const TIME_ZONES = ["Asia/Kolkata", "Asia/Dubai", "Asia/Colombo", "Europe/London", "Australia/Sydney"];
+
+/** One submit at a time: a double-click or Enter-mash would otherwise add the same team or import twice. */
+function useSubmitGuard(): [boolean, (fn: () => Promise<void>) => Promise<void>] {
+  const [busy, setBusy] = useState(false);
+  const running = useRef(false);
+  const guard = useCallback(async (fn: () => Promise<void>) => {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    try {
+      await fn();
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  }, []);
+  return [busy, guard];
+}
 
 /** Auction name, tournament, date and visibility. Only the name is required. */
 export function DetailsForm({
@@ -30,28 +48,31 @@ export function DetailsForm({
   const [starts, setStarts] = useState(toDateTimeLocal(auction.startsAt, auction.timezone));
   const [visibility, setVisibility] = useState(auction.visibility);
   const [homeCountry, setHomeCountry] = useState(auction.homeCountry ?? "India");
+  const [busy, guard] = useSubmitGuard();
 
   return (
     <form
       className="max-w-2xl space-y-4"
-      onSubmit={async (e) => {
+      onSubmit={(e) => {
         e.preventDefault();
-        if (!name.trim()) {
-          onSaved({ ok: false, error: "Give your auction a name." });
-          return;
-        }
-        // Tournament linking is not part of setup: it happens on Results once the auction is completed.
-        onSaved(
-          await auctionService.saveDetails(auction.id, {
-            name: name.trim(),
-            tournament: tournament.trim(),
-            description: description.trim(),
-            startsAt: starts ? fromDateTimeLocal(starts, timezone) : null,
-            timezone,
-            visibility,
-            homeCountry: homeCountry.trim() || "India",
-          }),
-        );
+        void guard(async () => {
+          if (!name.trim()) {
+            onSaved({ ok: false, error: "Give your auction a name." });
+            return;
+          }
+          // Tournament linking is not part of setup: it happens on Results once the auction is completed.
+          onSaved(
+            await auctionService.saveDetails(auction.id, {
+              name: name.trim(),
+              tournament: tournament.trim(),
+              description: description.trim(),
+              startsAt: starts ? fromDateTimeLocal(starts, timezone) : null,
+              timezone,
+              visibility,
+              homeCountry: homeCountry.trim() || "India",
+            }),
+          );
+        });
       }}
     >
       <Field label="Auction name" required>
@@ -91,7 +112,7 @@ export function DetailsForm({
         {({ id }) => <Input id={id} maxLength={64} value={homeCountry} onChange={(e) => setHomeCountry(e.target.value)} />}
       </Field>
       <p className="text-sm text-fg-muted">Format: player auction. Other formats are not part of this version.</p>
-      <Button type="submit">Save details</Button>
+      <Button type="submit" loading={busy}>Save details</Button>
     </form>
   );
 }
@@ -110,6 +131,7 @@ export function TeamEditor({
   const toast = useToast();
   const [form, setForm] = useState(initial);
   const [myTeams, setMyTeams] = useState<{ id: string; name: string }[] | null>(null);
+  const [busy, guard] = useSubmitGuard();
 
   useEffect(() => {
     fetchMyCricshubTeams().then(setMyTeams);
@@ -118,19 +140,21 @@ export function TeamEditor({
   return (
     <form
       className="space-y-3"
-      onSubmit={async (e) => {
+      onSubmit={(e) => {
         e.preventDefault();
-        const ownerPhone = normalizePhone(form.ownerPhone);
-        if (ownerPhone === null) {
-          toast("Owner phone must be a 10-digit mobile number.", { tone: "error" });
-          return;
-        }
-        const payload = { ...form, ownerPhone };
-        const result = teamId
-          ? await auctionService.updateTeam(auction.id, teamId, payload)
-          : await auctionService.addTeam(auction.id, payload);
-        if (!result.ok) toast(result.error, { tone: "error" });
-        else onClose();
+        void guard(async () => {
+          const ownerPhone = normalizePhone(form.ownerPhone);
+          if (ownerPhone === null) {
+            toast("Owner phone must be a 10-digit mobile number.", { tone: "error" });
+            return;
+          }
+          const payload = { ...form, ownerPhone };
+          const result = teamId
+            ? await auctionService.updateTeam(auction.id, teamId, payload)
+            : await auctionService.addTeam(auction.id, payload);
+          if (!result.ok) toast(result.error, { tone: "error" });
+          else onClose();
+        });
       }}
     >
       <div className="grid gap-3 sm:grid-cols-2">
@@ -215,7 +239,7 @@ export function TeamEditor({
         </Field>
       )}
       <div className="flex gap-2">
-        <Button type="submit">{teamId ? "Save team" : "Add team"}</Button>
+        <Button type="submit" loading={busy}>{teamId ? "Save team" : "Add team"}</Button>
         <Button type="button" variant="ghost" onClick={onClose}>
           Cancel
         </Button>
@@ -241,6 +265,7 @@ export function CsvImport({ auction, onDone }: { auction: Auction; onDone: () =>
   const toast = useToast();
   const [csv, setCsv] = useState("");
   const preview = useMemo(() => (csv.trim() ? auctionService.previewCsv(csv) : null), [csv]);
+  const [busy, guard] = useSubmitGuard();
   return (
     <div>
       <p className="text-xs text-fg-subtle">Columns: {csvTemplate().split("\n")[0]}</p>
@@ -258,7 +283,8 @@ export function CsvImport({ auction, onDone }: { auction: Auction; onDone: () =>
       <Button
         className="mt-3"
         disabled={!csv.trim()}
-        onClick={async () => {
+        loading={busy}
+        onClick={() => void guard(async () => {
           const result = await auctionService.importPlayers(auction.id, csv);
           if (!result.ok) toast(result.error, { tone: "error" });
           else {
@@ -267,7 +293,7 @@ export function CsvImport({ auction, onDone }: { auction: Auction; onDone: () =>
             setCsv("");
             onDone();
           }
-        }}
+        })}
       >
         Import valid rows
       </Button>
@@ -293,26 +319,29 @@ export function PlayerEditor({ auction, playerId, onClose }: { auction: Auction;
         }
       : emptyPlayer,
   );
+  const [busy, guard] = useSubmitGuard();
   return (
     <form
       className="space-y-3"
-      onSubmit={async (e) => {
+      onSubmit={(e) => {
         e.preventDefault();
-        if (!form.basePrice || form.basePrice <= 0) {
-          toast("Base price must be more than zero.", { tone: "error" });
-          return;
-        }
-        const phone = normalizePhone(form.phone);
-        if (phone === null) {
-          toast("Phone must be a 10-digit mobile number.", { tone: "error" });
-          return;
-        }
-        const payload = { ...form, phone };
-        const result = playerId
-          ? await auctionService.updatePlayer(auction.id, playerId, payload)
-          : await auctionService.addPlayer(auction.id, payload);
-        if (!result.ok) toast(result.error, { tone: "error" });
-        else onClose();
+        void guard(async () => {
+          if (!form.basePrice || form.basePrice <= 0 || !Number.isInteger(form.basePrice)) {
+            toast("Base price must be a whole number of rupees, more than zero.", { tone: "error" });
+            return;
+          }
+          const phone = normalizePhone(form.phone);
+          if (phone === null) {
+            toast("Phone must be a 10-digit mobile number.", { tone: "error" });
+            return;
+          }
+          const payload = { ...form, phone };
+          const result = playerId
+            ? await auctionService.updatePlayer(auction.id, playerId, payload)
+            : await auctionService.addPlayer(auction.id, payload);
+          if (!result.ok) toast(result.error, { tone: "error" });
+          else onClose();
+        });
       }}
     >
       <div className="grid gap-3 sm:grid-cols-2">
@@ -359,7 +388,7 @@ export function PlayerEditor({ auction, playerId, onClose }: { auction: Auction;
         )}
       </Field>
       <div className="flex gap-2">
-        <Button type="submit">{playerId ? "Save player" : "Add player"}</Button>
+        <Button type="submit" loading={busy}>{playerId ? "Save player" : "Add player"}</Button>
         <Button type="button" variant="ghost" onClick={onClose}>
           Cancel
         </Button>

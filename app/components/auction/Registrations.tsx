@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { ConfirmDialog, Select, downloadText } from "@/app/components/auction/chrome";
 import { Alert, Badge, Button, Card, Checkbox, EmptyState, Field, Input, Modal, Skeleton, Switch, Textarea, useToast } from "@/app/components/ui";
@@ -30,21 +30,30 @@ export function statusTone(status: RegistrationStatus) {
   return status === "approved" ? "success" : status === "rejected" ? "danger" : status === "pending" ? "warning" : status === "waitlisted" ? "primary" : "neutral";
 }
 
-/** Loads the auctioneer's registration overview and reloads it whenever the auction changes. */
+/**
+ * Loads the auctioneer's registration overview and reloads it when something registration-related changes
+ * (not on every bid: a live auction bumps its revision several times a minute).
+ */
 export function useRegistrations(auction: Auction) {
   const [data, setData] = useState<RegistrationsOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Only the newest request may write state, so a slow older response can't overwrite a newer one.
+  const seq = useRef(0);
   const reload = useCallback(async () => {
+    const mine = ++seq.current;
     const result = await auctionService.registrations(auction.id);
+    if (mine !== seq.current) return;
     if (result.ok) {
       setData(result.value);
       setError(null);
     } else setError(result.error);
   }, [auction.id]);
   const enabled = auction.registration?.enabled === true;
+  const lastRegistrationEvent = [...auction.events].reverse().find((e) => e.type.startsWith("registration"))?.id ?? "";
+  const changeKey = [auction.pendingRegistrations ?? 0, auction.players.length, lastRegistrationEvent, JSON.stringify(auction.registration ?? null)].join("|");
   useEffect(() => {
     if (enabled) void reload();
-  }, [reload, enabled, auction.revision]);
+  }, [reload, enabled, changeKey]);
   return { data, error, reload };
 }
 

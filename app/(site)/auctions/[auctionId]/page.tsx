@@ -2,11 +2,11 @@
 
 import { Suspense } from "react";
 import { useParams } from "next/navigation";
-import { AppHeader } from "@/app/components/layout/AppHeader";
 import { AuctionAdmin } from "@/app/components/auction/AuctionAdmin";
 import { Watch } from "@/app/components/auction/Watch";
-import { EmptyState, Skeleton } from "@/app/components/ui";
+import { Skeleton } from "@/app/components/ui";
 import { useAuction } from "@/lib/auction/store";
+import { AuctionLoadState } from "@/app/components/auction/chrome";
 
 export default function AuctionPage() {
   return (
@@ -19,26 +19,7 @@ export default function AuctionPage() {
 function AuctionPageInner() {
   const params = useParams<{ auctionId: string }>();
   const auction = useAuction(params.auctionId);
-  if (auction === undefined) {
-    return (
-      <>
-        <AppHeader />
-        <main className="container-page py-10">
-          <Skeleton className="h-40 w-full" />
-        </main>
-      </>
-    );
-  }
-  if (!auction) {
-    return (
-      <>
-        <AppHeader />
-        <main className="container-page py-10">
-          <EmptyState icon="ri-auction-line" title="Auction not found" description="It may have been deleted, or it is private." />
-        </main>
-      </>
-    );
-  }
+  if (!auction) return <AuctionLoadState auctionId={params.auctionId} notFound={auction === null} notFoundDescription="It may have been deleted, or it is private." />;
   // Viewers and registered players see the room view; setup and management are the auctioneer's.
   return auction.role === "auctioneer" ? <AuctionAdmin auction={auction} /> : <Watch auction={auction} />;
 }

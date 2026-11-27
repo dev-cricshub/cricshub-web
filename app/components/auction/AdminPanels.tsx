@@ -5,7 +5,7 @@ import { ConfirmDialog, PlayerStateBadge, Select, downloadText } from "@/app/com
 import { CreateTournamentForm } from "@/app/components/auction/CreateTournamentForm";
 import { Alert, Badge, Button, Input, useToast } from "@/app/components/ui";
 import { normalizePhone, squadsToCsv } from "@/lib/auction/csv";
-import { shortSquads, squadOf, teamRemaining, teamSpent } from "@/lib/auction/engine";
+import { activeBids, shortSquads, squadOf, teamRemaining, teamSpent } from "@/lib/auction/engine";
 import { formatWhen, inr } from "@/lib/auction/format";
 import { auctionService } from "@/lib/auction/store";
 import type { Auction, LinkableTournament, PlayerRole, PlayerState, ServiceResult } from "@/lib/auction/types";
@@ -159,6 +159,7 @@ export function PlayerPool({ auction }: { auction: Auction }) {
 
 export function Results({ auction }: { auction: Auction }) {
   const sold = auction.players.filter((p) => p.status === "sold");
+  const short = shortSquads(auction);
   const unsold = auction.players.filter((p) => p.status === "unsold");
   const exportCsv = () => {
     const rows = sold.map((p) => ({
@@ -170,25 +171,62 @@ export function Results({ auction }: { auction: Auction }) {
     }));
     downloadText(`${auction.name.replace(/\s+/g, "-").toLowerCase()}-squads.csv`, squadsToCsv(rows));
   };
+  const total = sold.reduce((sum, p) => sum + (p.soldPrice ?? 0), 0);
+  const teamName = (id: string | null | undefined) => auction.teams.find((t) => t.id === id)?.name ?? "—";
+
+  // Highlights worth telling the room about. Each needs at least one sale.
+  const highlights: { label: string; title: string; detail: string; tone: string }[] = [];
+  if (sold.length) {
+    const topBuy = [...sold].sort((a, b) => (b.soldPrice ?? 0) - (a.soldPrice ?? 0))[0];
+    highlights.push({ label: "Top buy", title: topBuy.name, detail: `${teamName(topBuy.soldToTeamId)} · ${inr(topBuy.soldPrice ?? 0)} (base ${inr(topBuy.basePrice)})`, tone: "text-[rgb(var(--gold))]" });
+    const spender = [...auction.teams].sort((a, b) => teamSpent(auction, b.id) - teamSpent(auction, a.id))[0];
+    if (spender) highlights.push({ label: "Biggest spender", title: spender.name, detail: `${inr(teamSpent(auction, spender.id))} on ${squadOf(auction, spender.id).length} players`, tone: "text-primary-soft-fg" });
+    const war = [...sold]
+      .map((p) => ({ p, bids: activeBids(auction, p.id).length, teams: new Set(activeBids(auction, p.id).map((b) => b.teamId)).size }))
+      .sort((a, b) => b.bids - a.bids)[0];
+    if (war && war.bids > 2) highlights.push({ label: "Bidding war", title: war.p.name, detail: `${war.bids} bids from ${war.teams} teams · went to ${teamName(war.p.soldToTeamId)}`, tone: "text-danger-soft-fg" });
+    const value = [...sold].sort((a, b) => (a.soldPrice ?? 0) / a.basePrice - (b.soldPrice ?? 0) / b.basePrice || b.basePrice - a.basePrice)[0];
+    if (value && value.id !== topBuy.id) highlights.push({ label: "Best value", title: value.name, detail: `${teamName(value.soldToTeamId)} · ${inr(value.soldPrice ?? 0)} (base ${inr(value.basePrice)})`, tone: "text-success-soft-fg" });
+  }
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-fg-muted">
-          {sold.length} sold · {unsold.length} unsold
-          {auction.status !== "completed" ? " · auction still open, so these figures can change" : ""}
-        </p>
-        <Button size="sm" variant="outline" onClick={exportCsv} disabled={sold.length === 0}>
-          Export CSV
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wider text-fg-subtle">
+            {auction.status === "completed" ? "Auction complete" : "Results so far · the auction is still open"}
+          </p>
+          <p className="font-display text-3xl font-bold uppercase leading-tight sm:text-4xl">
+            {sold.length} sold for {inr(total)}
+          </p>
+          <p className="text-sm text-fg-muted">
+            {unsold.length} unsold · {auction.teams.length} teams
+            {short.length ? ` · below minimum squad: ${short.join(", ")}` : auction.teams.length ? " · every team has its minimum squad" : ""}
+          </p>
+        </div>
+        <Button size="sm" variant="outline" icon="ri-download-2-line" onClick={exportCsv} disabled={sold.length === 0}>
+          Download CSV
         </Button>
       </div>
       {auction.role === "auctioneer" && <TournamentHandover auction={auction} />}
+      {highlights.length > 0 && (
+        <section aria-label="Highlights" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {highlights.map((h) => (
+            <div key={h.label} className="flex min-w-0 flex-col gap-1 rounded-card border border-line bg-surface p-4">
+              <span className={`text-xs font-bold uppercase tracking-wider ${h.tone}`}>{h.label}</span>
+              <span className="truncate font-display text-2xl font-bold uppercase leading-tight">{h.title}</span>
+              <span className="text-sm text-fg-muted">{h.detail}</span>
+            </div>
+          ))}
+        </section>
+      )}
       {auction.teams.map((team) => {
         const squad = squadOf(auction, team.id);
         const short = squad.length < auction.rules.minSquad;
         return (
           <section key={team.id} className={`rounded-card border bg-surface ${short && auction.status === "completed" ? "border-danger/40" : "border-line"}`}>
-            <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-              <h2 className="flex flex-wrap items-center gap-2 font-display text-lg font-bold uppercase">
+            <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line px-4 py-3">
+              <h2 className="flex min-w-0 flex-wrap items-center gap-2 font-display text-lg font-bold uppercase [overflow-wrap:anywhere]">
                 {team.name}
                 {short && (
                   <Badge tone={auction.status === "completed" ? "danger" : "warning"}>
@@ -206,10 +244,10 @@ export function Results({ auction }: { auction: Auction }) {
               <ul>
                 {squad.map((p) => (
                   <li key={p.id} className="flex items-center justify-between gap-3 border-t border-line px-4 py-2 text-sm">
-                    <span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
                       {p.name} <span className="text-fg-subtle">{ROLE_LABEL[p.role]}</span>
                     </span>
-                    <span className="tabular-nums text-fg-muted">
+                    <span className="shrink-0 tabular-nums text-fg-muted">
                       {inr(p.soldPrice ?? 0)} <span className="text-fg-subtle">base {inr(p.basePrice)}</span>
                     </span>
                   </li>

@@ -37,18 +37,11 @@ export function MobileTabBar({ signedIn }: { signedIn: boolean }) {
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-[color,transform] duration-150 active:scale-90",
-                  active ? "text-primary" : "text-fg-subtle",
+                  "flex h-full flex-col items-center justify-center gap-0.5 text-[11px] transition-colors",
+                  active ? "font-medium text-fg" : "text-fg-subtle",
                 )}
               >
-                <span
-                  className={cn(
-                    "flex h-7 w-12 items-center justify-center rounded-full transition-colors",
-                    active && "bg-primary-soft",
-                  )}
-                >
-                  <i className={cn(active ? tab.activeIcon : tab.icon, "text-[1.3rem] leading-none")} aria-hidden />
-                </span>
+                <i className={cn(active ? tab.activeIcon : tab.icon, "text-[1.25rem] leading-none")} aria-hidden />
                 {tab.label}
               </Link>
             </li>
