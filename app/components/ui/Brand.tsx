@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cn } from "./cn";
 
-/** CricsHub logo mark + wordmark. The wordmark is live text in the theme's foreground colour. */
+/** CricsHub logo mark + wordmark. The wordmark is the same textLogo.png artwork used on the landing page. */
 export function Logo({
   href = "/",
   size = "md",
@@ -15,22 +15,27 @@ export function Logo({
   className?: string;
 }) {
   const mark = size === "sm" ? 26 : size === "lg" ? 40 : 32;
-  const text = size === "sm" ? "text-[15px]" : size === "lg" ? "text-2xl" : "text-lg";
+  const textHeight = size === "sm" ? 20 : size === "lg" ? 32 : 26;
   const content = (
     <>
       <Image
         src="/images/iconLogoTransparent.png"
         alt=""
         width={mark}
-        height={Math.round(mark * 0.893)}
+        height={mark}
         priority
         className="flex-shrink-0"
       />
       {showWordmark && (
-        <span className={cn("font-extrabold leading-none tracking-[-0.03em]", text)}>
-          <span className="text-fg">CRICS</span>
-          <span className="text-brand">HUB</span>
-        </span>
+        // Dark-on-transparent artwork; invert + hue-rotate gives white "CRICS" and keeps "HUB" blue (as in SiteHeader/login).
+        <Image
+          src="/images/textLogo.png"
+          alt="CricsHub"
+          width={Math.round(textHeight * (1234 / 202))}
+          height={textHeight}
+          priority
+          className="[filter:invert(1)_hue-rotate(180deg)_brightness(1.3)]"
+        />
       )}
       <span className="sr-only">CricsHub home</span>
     </>

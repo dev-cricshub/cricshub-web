@@ -49,7 +49,7 @@ export default function LoginPage() {
         {/* Left: brand + features */}
         <section className="flex min-h-0 min-w-0 flex-col gap-[clamp(16px,3vh,32px)] lg:flex-[1_1_520px]">
           <span className="ch-rise inline-flex items-center gap-2.5 self-start">
-            <Image src="/images/iconLogoTransparent.png" alt="" width={32} height={29} priority />
+            <Image src="/images/iconLogoTransparent.png" alt="" width={32} height={32} priority />
             {/* Dark-on-transparent artwork; invert + hue-rotate gives white "CRICS" and keeps "HUB" blue (as in SiteHeader). */}
             <Image
               src="/images/textLogo.png"

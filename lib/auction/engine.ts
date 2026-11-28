@@ -1,3 +1,4 @@
+import { inr } from "./format";
 import type { Auction, AuctionPlayer, AuctionRules, AuctionTeam, Bid, PlayerRole } from "./types";
 import { ROLE_LABEL } from "./types";
 
@@ -165,6 +166,65 @@ export function validateConfig(auction: Auction): ConfigIssue[] {
     warning("registration", `${auction.pendingRegistrations} registration(s) still need a decision.`);
   }
   return issues;
+}
+
+export type AuctionHighlightKind = "topBuy" | "biggestSpender" | "biddingWar" | "bestValue";
+
+export interface AuctionHighlight {
+  kind: AuctionHighlightKind;
+  label: string;
+  title: string;
+  detail: string;
+}
+
+/** Results-screen highlights (top buy, biggest spender, a bidding war, best value). Each needs at least one sale. */
+export function auctionHighlights(auction: Auction): AuctionHighlight[] {
+  const sold = auction.players.filter((p) => p.status === "sold");
+  if (!sold.length) return [];
+  const teamName = (id: string | null | undefined) => teamById(auction, id)?.name ?? "—";
+  const highlights: AuctionHighlight[] = [];
+
+  const topBuy = [...sold].sort((a, b) => (b.soldPrice ?? 0) - (a.soldPrice ?? 0))[0];
+  highlights.push({
+    kind: "topBuy",
+    label: "Top buy",
+    title: topBuy.name,
+    detail: `${teamName(topBuy.soldToTeamId)} · ${inr(topBuy.soldPrice ?? 0)} (base ${inr(topBuy.basePrice)})`,
+  });
+
+  const spender = [...auction.teams].sort((a, b) => teamSpent(auction, b.id) - teamSpent(auction, a.id))[0];
+  if (spender) {
+    highlights.push({
+      kind: "biggestSpender",
+      label: "Biggest spender",
+      title: spender.name,
+      detail: `${inr(teamSpent(auction, spender.id))} on ${squadOf(auction, spender.id).length} players`,
+    });
+  }
+
+  const war = [...sold]
+    .map((p) => ({ p, bids: activeBids(auction, p.id).length, teams: new Set(activeBids(auction, p.id).map((b) => b.teamId)).size }))
+    .sort((a, b) => b.bids - a.bids)[0];
+  if (war && war.bids > 2) {
+    highlights.push({
+      kind: "biddingWar",
+      label: "Bidding war",
+      title: war.p.name,
+      detail: `${war.bids} bids from ${war.teams} teams · went to ${teamName(war.p.soldToTeamId)}`,
+    });
+  }
+
+  const value = [...sold].sort((a, b) => (a.soldPrice ?? 0) / a.basePrice - (b.soldPrice ?? 0) / b.basePrice || b.basePrice - a.basePrice)[0];
+  if (value && value.id !== topBuy.id) {
+    highlights.push({
+      kind: "bestValue",
+      label: "Best value",
+      title: value.name,
+      detail: `${teamName(value.soldToTeamId)} · ${inr(value.soldPrice ?? 0)} (base ${inr(value.basePrice)})`,
+    });
+  }
+
+  return highlights;
 }
 
 /** "LIO has 1 of 4" for each team below the minimum squad (ending is still allowed; results flag them). */

@@ -9,7 +9,7 @@ export const sans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] })
 export const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 export const display = Barlow_Condensed({
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
+  weight: ["600", "700", "800", "900"],
   variable: "--font-display",
   display: "swap",
 });

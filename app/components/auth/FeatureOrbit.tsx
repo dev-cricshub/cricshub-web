@@ -159,7 +159,7 @@ export function FeatureOrbit() {
             WebkitBackdropFilter: "blur(20px) saturate(170%)",
           }}
         >
-          <Image src="/images/iconLogoTransparent.png" alt="" width={84} height={75} priority />
+          <Image src="/images/iconLogoTransparent.png" alt="" width={84} height={84} priority />
         </div>
 
         {/* orbiting feature tiles */}

@@ -1,7 +1,7 @@
 // Shared marketing/site constants so links stay consistent across header, footer and pages.
 
 /** Backend origin. Override with NEXT_PUBLIC_API_URL when pointing at another host. */
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "https://api.cricshub.com";
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "https://cricshub-backend-1.onrender.com";
 
 /** The landing site's single way into the product. Signed-out visitors sign in on /login first. */
 export const EXPLORE_HREF = "/explore";
