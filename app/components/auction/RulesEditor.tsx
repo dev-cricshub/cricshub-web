@@ -54,7 +54,7 @@ export function RulesPage({
   const base = lowestBasePrice(auction);
   const issues = checkRules(rules, base);
   const blocking = issues.filter((i) => i.blocking);
-  const roleMinSum = rules.roleLimits.reduce((sum, l) => sum + l.min, 0);
+  const roleMinSum = rules.roleLimits.reduce((sum, l) => sum + (l.min ?? 0), 0);
 
   const save = async () => {
     if (!dirty) {
@@ -137,7 +137,7 @@ export function RulesPage({
             </RuleSection>
 
             <RuleSection n={2} title="Squad size" description="Limits for every team’s final squad.">
-              <div className="grid gap-3.5 sm:grid-cols-3">
+              <div className="grid gap-3.5 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <span className="text-sm font-semibold">Minimum players</span>
                   <Stepper
@@ -155,17 +155,6 @@ export function RulesPage({
                     onDec={() => set({ maxSquad: Math.max(Math.max(1, rules.minSquad), rules.maxSquad - 1) })}
                     onInc={() => set({ maxSquad: Math.min(MAX_SQUAD_CAP, rules.maxSquad + 1) })}
                   />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-sm font-semibold">Overseas players</span>
-                  <Stepper
-                    label="overseas limit"
-                    value={rules.overseasLimit == null ? "No cap" : String(rules.overseasLimit)}
-                    muted={rules.overseasLimit == null}
-                    onDec={() => set({ overseasLimit: rules.overseasLimit == null ? null : rules.overseasLimit - 1 < 0 ? null : rules.overseasLimit - 1 })}
-                    onInc={() => set({ overseasLimit: rules.overseasLimit == null ? 0 : Math.min(rules.maxSquad, rules.overseasLimit + 1) })}
-                  />
-                  <span className="text-xs text-fg-subtle">Go below 0 for no cap</span>
                 </div>
               </div>
             </RuleSection>
@@ -190,7 +179,6 @@ export function RulesPage({
               {[
                 { k: "Purse", v: rules.pursePerTeam ? `${inr(rules.pursePerTeam)}${rules.allowPurseOverride ? " (can vary)" : ""}` : "—" },
                 { k: "Squad", v: `${rules.minSquad}–${rules.maxSquad} players` },
-                { k: "Overseas", v: rules.overseasLimit == null ? "No cap" : rules.overseasLimit === 0 ? "None allowed" : `Up to ${rules.overseasLimit}` },
                 { k: "Price bands", v: `${rules.increments.length} ${rules.increments.length === 1 ? "band" : "bands"}` },
                 { k: "First raise", v: `+${inr(rules.increments[0]?.step ?? 0)}` },
                 { k: "Money kept back", v: rules.reserveForMinSquad === false ? "No" : "Yes" },
@@ -461,16 +449,16 @@ function RoleLimits({ rules, onChange }: { rules: AuctionRules; onChange: (v: Au
             <Stepper
               size="sm"
               label={`minimum ${ROLE_LABEL[role]}`}
-              value={String(l.min)}
-              onDec={() => write(role, { min: Math.max(0, l.min - 1) })}
-              onInc={() => write(role, { min: Math.min(l.max ?? rules.maxSquad, l.min + 1) })}
+              value={String(l.min ?? 0)}
+              onDec={() => write(role, { min: Math.max(0, (l.min ?? 0) - 1) })}
+              onInc={() => write(role, { min: Math.min(l.max ?? rules.maxSquad, (l.min ?? 0) + 1) })}
             />
             <Stepper
               size="sm"
               label={`maximum ${ROLE_LABEL[role]}`}
               value={l.max == null ? "No max" : String(l.max)}
               muted={l.max == null}
-              onDec={() => write(role, { max: l.max == null ? rules.maxSquad : l.max - 1 < Math.max(l.min, 1) ? null : l.max - 1 })}
+              onDec={() => write(role, { max: l.max == null ? rules.maxSquad : l.max - 1 < Math.max(l.min ?? 0, 1) ? null : l.max - 1 })}
               onInc={() => write(role, { max: l.max == null ? null : l.max + 1 > rules.maxSquad ? null : l.max + 1 })}
             />
           </div>
@@ -488,7 +476,6 @@ function normalise(r: AuctionRules): AuctionRules {
     pursePerTeam: r.pursePerTeam,
     minSquad: r.minSquad,
     maxSquad: r.maxSquad,
-    overseasLimit: r.overseasLimit ?? null,
     allowPurseOverride: r.allowPurseOverride,
     reserveForMinSquad: r.reserveForMinSquad !== false,
     increments: r.increments.map((b) => ({ upTo: b.upTo ?? null, step: b.step })),
@@ -532,9 +519,9 @@ function checkRules(r: AuctionRules, base: number | null): Issue[] {
     }
   }
   for (const l of r.roleLimits) {
-    if (l.max != null && l.max < l.min) issues.push({ text: `${ROLE_LABEL[l.role]}: the maximum is below the minimum.`, blocking: true });
+    if (l.max != null && l.max < (l.min ?? 0)) issues.push({ text: `${ROLE_LABEL[l.role]}: the maximum is below the minimum.`, blocking: true });
   }
-  const roleMinSum = r.roleLimits.reduce((sum, l) => sum + l.min, 0);
+  const roleMinSum = r.roleLimits.reduce((sum, l) => sum + (l.min ?? 0), 0);
   if (roleMinSum > r.maxSquad) issues.push({ text: `Role minimums add up to ${roleMinSum}, more than the maximum squad of ${r.maxSquad}.`, blocking: false });
   else if (roleMinSum > r.minSquad) issues.push({ text: `Role minimums add up to ${roleMinSum}, more than the minimum squad of ${r.minSquad}.`, blocking: false });
   if (r.reserveForMinSquad !== false && base != null && r.minSquad * base > r.pursePerTeam) {
