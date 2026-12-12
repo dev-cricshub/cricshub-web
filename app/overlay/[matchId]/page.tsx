@@ -90,7 +90,11 @@ export default function StreamOverlayPage() {
   const themeCss = (() => {
     const tc = searchParams?.get("tc");
     if (!tc) return "";
-    return buildThemeCss(decodeThemeConfig(tc));
+    try {
+      return buildThemeCss(decodeThemeConfig(tc));
+    } catch {
+      return ""; // broken/hand-edited link: fall back to the default theme instead of crashing
+    }
   })();
 
   const [info, setInfo] = useState<MatchInfo | null>(null);

@@ -4,11 +4,14 @@ export const metadata: Metadata = {
     title: "Cricshub Stream Overlay",
 };
 
+// The root layout already renders <html> and <body>. A second <html> here is invalid
+// and causes hydration errors, so this layout only adds the transparent-page styles
+// that the OBS browser source needs.
 export default function OverlayLayout({ children }: { children: React.ReactNode }) {
     return (
-        <html lang="en">
-            <head>
-                <style>{`
+        <>
+            <style>{`
+  :root { color-scheme: normal; }
   *, *::before, *::after {
     margin: 0;
     padding: 0;
@@ -22,10 +25,7 @@ export default function OverlayLayout({ children }: { children: React.ReactNode 
     height: 100vh;
   }
 `}</style>
-            </head>
-            <body style={{ background: 'transparent', backgroundColor: 'transparent' }}>
-                {children}
-            </body>
-        </html>
+            {children}
+        </>
     );
 }
