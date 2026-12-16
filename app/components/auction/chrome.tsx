@@ -79,12 +79,12 @@ const LINKS = [
   { key: "watch", label: "Spectator", href: (id: string) => `/auctions/${id}/watch` },
 ] as const;
 
-export function AuctionSubnav({ auction }: { auction: Auction }) {
+export function AuctionSubnav({ auction, links = true }: { auction: Auction; links?: boolean }) {
   const pathname = usePathname();
   return (
     <div className="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <p className="text-sm text-fg-muted">{auction.tournament || "Untitled tournament"}</p>
+        {(auction.tournament || links) && <p className="text-sm text-fg-muted">{auction.tournament || "Untitled tournament"}</p>}
         <h1 className="truncate font-display text-2xl font-bold uppercase tracking-wide text-fg sm:text-3xl">{auction.name}</h1>
       </div>
       <div className="flex items-center gap-2">
@@ -92,7 +92,7 @@ export function AuctionSubnav({ auction }: { auction: Auction }) {
         {auction.archived && <Badge tone="outline">Archived</Badge>}
       </div>
       <nav aria-label="Auction" className="flex gap-1 overflow-x-auto sm:ml-auto">
-        {LINKS.map((link) => {
+        {links && LINKS.map((link) => {
           const href = link.href(auction.id);
           const active = pathname === href;
           // Viewers and registered players only get the room view.

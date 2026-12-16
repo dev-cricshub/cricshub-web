@@ -431,6 +431,13 @@ export const auctionService = {
     request<InviteLink>("POST", `/${id}/invite-links`, { body: input }),
   revokeInviteLink: (id: string, linkId: string) => request<InviteLink>("POST", `/${id}/invite-links/${linkId}/revoke`),
 
+  // ─── OBS / vMix link ─────────────────────────────────────────────────────
+
+  /** The secret for the sign-in-free big screen, created on first use. `renew` replaces it; the old link dies. */
+  streamLink: (id: string, renew = false) =>
+    request<{ token: string | null }>("POST", `/${id}/stream-link`, renew ? { query: { renew: "true" } } : {}),
+  cancelStreamLink: (id: string) => request<{ token: string | null }>("DELETE", `/${id}/stream-link`),
+
   // ─── Self-registration (player) ──────────────────────────────────────────
 
   /** No sign-in needed: what the invite landing page shows. */
@@ -578,4 +585,62 @@ export function useAuctionLoadError(id: string): { error: string | null; retry: 
 export function useAuctionListError(): { error: string | null; retry: () => void } {
   useStoreVersion();
   return { error: listError, retry: () => void refreshList() };
+}
+
+// ─── OBS / vMix page ───────────────────────────────────────────────────────
+
+const STREAM_POLL_MS = 1000;
+
+/**
+ * The auction behind a stream link, kept current by polling: undefined while loading, null once the link is off.
+ * Deliberately separate from the cache and socket above, which need a signed-in user. No login is sent, so the
+ * page shows the same thing on any computer. Connection drops keep the last picture on air and retry.
+ */
+export function useStreamAuction(token: string): Auction | null | undefined {
+  const [auction, setAuction] = useState<Auction | null | undefined>(undefined);
+  useEffect(() => {
+    let stopped = false;
+    // Plain AbortController: AbortSignal.any/timeout are missing from the browser inside older OBS versions.
+    let request: AbortController | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let revision: number | undefined;
+    const poll = async () => {
+      let delay = STREAM_POLL_MS;
+      const current = new AbortController();
+      request = current;
+      const timeout = setTimeout(() => current.abort(), 10_000);
+      try {
+        const qs = revision === undefined ? "" : `?revision=${revision}`;
+        const res = await fetch(`${BASE}/stream/${encodeURIComponent(token)}${qs}`, {
+          credentials: "omit",
+          cache: "no-store",
+          signal: current.signal,
+        });
+        if (stopped) return;
+        if (res.status === 404) {
+          setAuction(null);
+          return;
+        }
+        if (res.status === 200) {
+          const next = fromServer((await res.json()) as ServerAuction);
+          revision = next.revision;
+          if (!stopped) setAuction(next);
+        } else if (res.status !== 204) {
+          delay = 5000; // rate limited or the server is restarting
+        }
+      } catch {
+        delay = 2000;
+      } finally {
+        clearTimeout(timeout);
+      }
+      if (!stopped) timer = setTimeout(() => void poll(), delay);
+    };
+    void poll();
+    return () => {
+      stopped = true;
+      request?.abort();
+      clearTimeout(timer);
+    };
+  }, [token]);
+  return auction;
 }

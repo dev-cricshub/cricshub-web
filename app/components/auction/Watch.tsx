@@ -61,13 +61,16 @@ function PlayerAvatar({ player, className }: { player: AuctionPlayer; className?
   );
 }
 
-/** Read-only room view. Bidding stays with the auctioneer. Registered players also see their own lot. */
-export function Watch({ auction, bigScreen = false }: { auction: Auction; bigScreen?: boolean }) {
-  return bigScreen ? <BigScreen auction={auction} /> : <Spectator auction={auction} />;
+/**
+ * Read-only room view. Bidding stays with the auctioneer. Registered players also see their own lot.
+ * `onAir`: the spectator layout inside a video (OBS/vMix), without site header, links or sign-in hints.
+ */
+export function Watch({ auction, bigScreen = false, onAir = false }: { auction: Auction; bigScreen?: boolean; onAir?: boolean }) {
+  return bigScreen ? <BigScreen auction={auction} /> : <Spectator auction={auction} onAir={onAir} />;
 }
 
-function Spectator({ auction }: { auction: Auction }) {
-  if (auction.status === "completed") return <CompletedSpectator auction={auction} />;
+function Spectator({ auction, onAir }: { auction: Auction; onAir: boolean }) {
+  if (auction.status === "completed") return <CompletedSpectator auction={auction} onAir={onAir} />;
   const { player, top, leader, recentSold, ticker, teamShort, teams, pool, done } = room(auction);
   const me = auction.myPlayerId ? auction.players.find((p) => p.id === auction.myPlayerId) : undefined;
   const myTurn = !!me && me.id === auction.currentPlayerId && me.status === "in_auction";
@@ -76,9 +79,9 @@ function Spectator({ auction }: { auction: Auction }) {
 
   return (
     <>
-      <AppHeader context="Spectator" />
+      {!onAir && <AppHeader context="Spectator" />}
       <main className="container-page space-y-5 py-6 sm:py-10">
-        <AuctionSubnav auction={auction} />
+        <AuctionSubnav auction={auction} links={!onAir} />
 
         {myTurn ? (
           <Alert tone="success" icon="ri-hand-heart-line" title="You're up!">
@@ -107,7 +110,7 @@ function Spectator({ auction }: { auction: Auction }) {
                 ? "You'll move into the pool if a place opens up."
                 : null}
           </Alert>
-        ) : (
+        ) : onAir ? null : (
           <p className="text-sm text-fg-muted">
             You're watching live. Only the auctioneer can take bids or sell.
             {auction.visibility === "private" ? " This auction is private." : " Anyone signed in to CricsHub can watch with this link."}
@@ -210,7 +213,7 @@ function Spectator({ auction }: { auction: Auction }) {
 }
 
 /** Spectator view once the auction has ended: the overall results, not a lot that no longer exists. */
-function CompletedSpectator({ auction }: { auction: Auction }) {
+function CompletedSpectator({ auction, onAir }: { auction: Auction; onAir: boolean }) {
   const sold = auction.players.filter((p) => p.status === "sold");
   const unsold = auction.players.filter((p) => p.status === "unsold");
   const total = sold.reduce((sum, p) => sum + (p.soldPrice ?? 0), 0);
@@ -218,9 +221,9 @@ function CompletedSpectator({ auction }: { auction: Auction }) {
 
   return (
     <>
-      <AppHeader context="Results" />
+      {!onAir && <AppHeader context="Results" />}
       <main className="container-page space-y-6 py-6 sm:py-10">
-        <AuctionSubnav auction={auction} />
+        <AuctionSubnav auction={auction} links={!onAir} />
 
         <div className="rounded-card border border-line bg-surface p-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-fg-subtle">Auction complete</p>
@@ -333,7 +336,7 @@ function BigScreen({ auction }: { auction: Auction }) {
     });
 
   return (
-    <main className="relative h-[100dvh] overflow-hidden bg-[#070B14] text-[#EEF2F7]" style={{ fontFamily: "'Inter','Segoe UI',system-ui,sans-serif" }}>
+    <main className="relative h-screen overflow-hidden supports-[height:100dvh]:h-[100dvh] bg-[#070B14] text-[#EEF2F7]" style={{ fontFamily: "'Inter','Segoe UI',system-ui,sans-serif" }}>
       <div aria-hidden className="absolute inset-0 overflow-hidden">
         <div
           className="sp-bg absolute -inset-[4%] bg-cover [background-position:center_62%] [filter:saturate(1.15)_brightness(.62)_contrast(1.05)]"

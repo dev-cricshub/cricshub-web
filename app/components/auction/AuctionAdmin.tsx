@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ghostBtn, primaryBtn, secondaryBtn, softBtn } from "@/app/components/layout/appStyles";
 import { PendingStartDialog } from "@/app/components/auction/chrome";
+import { StreamLinkDialog } from "@/app/components/auction/StreamLink";
 import { PlayerPool, Results, Settings } from "@/app/components/auction/AdminPanels";
 import { DEFAULT_REGISTRATION, RegistrationsPanel, useRegistrations } from "@/app/components/auction/Registrations";
 import { CsvImport, DetailsForm, PendingQueue, PlayerEditor, TEAM_COLORS, TIME_ZONES, TeamEditor } from "@/app/components/auction/SetupForms";
@@ -123,6 +124,7 @@ export function AuctionAdmin({ auction }: { auction: Auction }) {
   const [copied, setCopied] = useState(false);
   const [pendingStart, setPendingStart] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [streamOpen, setStreamOpen] = useState(false);
 
   const rulesConfirmed = useRulesConfirmed(auction);
   const steps = setupSteps(auction, rulesConfirmed);
@@ -305,6 +307,10 @@ export function AuctionAdmin({ auction }: { auction: Auction }) {
                 <button type="button" onClick={() => void copySpectator()} aria-label="Copy spectator link" className={cn(ghostBtn, "px-2 sm:hidden")}>
                   <i className={cn(copied ? "ri-check-line" : "ri-link", "text-sm")} aria-hidden />
                 </button>
+                <button type="button" onClick={() => setStreamOpen(true)} className={cn(ghostBtn, "hidden sm:inline-flex")}>
+                  <i className="ri-live-line text-sm" aria-hidden />
+                  Stream link
+                </button>
                 {auction.status !== "completed" && (
                   <Link href={`/auctions/${auction.id}/watch?screen=big`} target="_blank" className={cn(ghostBtn, "hidden md:inline-flex")}>
                     <i className="ri-tv-2-line text-sm" aria-hidden />
@@ -387,6 +393,7 @@ export function AuctionAdmin({ auction }: { auction: Auction }) {
         </main>
       </div>
 
+      {streamOpen && <StreamLinkDialog auctionId={auction.id} onClose={() => setStreamOpen(false)} />}
       <PendingStartDialog
         message={pendingStart}
         onClose={() => setPendingStart(null)}
