@@ -593,6 +593,28 @@ export async function checkPendingBundle(userId: string, matchId: string, bundle
   return json.data as { paymentId: string; status: string; utrNumber: string | null; amount: number; bundleName: string } | null;
 }
 
+/** One auction: price and payer come from the server. */
+export async function getAuctionQrInfo() {
+  const res = await apiFetch(`${API_BASE}/api/v1/payments/manual/auction/qr-info`, { headers: authHeaders() });
+  const json = await res.json();
+  if (!json.success) throw new Error(json.message || "Failed to get QR info.");
+  return json.data as { upiString: string; upiId: string; amount: number; amountWithGst: number };
+}
+
+export async function createAuctionIntent() {
+  const res = await apiFetch(`${API_BASE}/api/v1/payments/manual/auction/intent`, { method: "POST", headers: authHeaders() });
+  const json = await res.json();
+  if (!json.success) throw new Error(json.message || "Failed to create intent.");
+  return json.data as { paymentId: string; status: string; amount: number };
+}
+
+export async function checkPendingAuction() {
+  const res = await apiFetch(`${API_BASE}/api/v1/payments/manual/auction/pending`, { headers: authHeaders() });
+  if (res.status === 404) return null;
+  const json = await res.json();
+  return json.data as { paymentId: string; status: string; utrNumber: string | null; amount: number } | null;
+}
+
 /** Cancel a pending payment — user chose to start over. */
 export async function cancelManualPayment(paymentId: string, userId: string) {
   const res = await apiFetch(

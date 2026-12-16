@@ -324,6 +324,10 @@ export const auctionService = {
     return docs.get(id) ?? null;
   },
 
+  /** INR per auction (0 = free) and how many are paid for but not created yet. */
+  price: () => request<{ price: number; paidUnused: number }>("GET", "/price"),
+
+  /** Fails with code PAYMENT_REQUIRED when the organiser has no unused auction payment. */
   async createDraft(input?: Partial<AuctionDraftInput>): Promise<ServiceResult<Auction>> {
     const result = await request<ServerAuction>("POST", "", {
       body: {
@@ -427,6 +431,10 @@ export const auctionService = {
   reject: (id: string, registrationId: string, reason?: string) =>
     mutate(id, "POST", `/registrations/${registrationId}/reject`, { body: { reason: reason?.trim() || null } }),
   waitlist: (id: string, registrationId: string) => mutate(id, "POST", `/registrations/${registrationId}/waitlist`),
+  approvePayment: (id: string, registrationId: string) => mutate(id, "POST", `/registrations/${registrationId}/payment/approve`),
+  rejectPayment: (id: string, registrationId: string, reason?: string) =>
+    mutate(id, "POST", `/registrations/${registrationId}/payment/reject`, { body: { reason: reason?.trim() || null } }),
+  offerPlace: (id: string, registrationId: string) => mutate(id, "POST", `/registrations/${registrationId}/offer-place`),
   createInviteLink: (id: string, input: { label?: string; expiresAt?: string | null; maxUses?: number | null }) =>
     request<InviteLink>("POST", `/${id}/invite-links`, { body: input }),
   revokeInviteLink: (id: string, linkId: string) => request<InviteLink>("POST", `/${id}/invite-links/${linkId}/revoke`),
@@ -447,6 +455,8 @@ export const auctionService = {
   register: (code: string, input: RegistrationSubmit) =>
     request<MyRegistration>("POST", `/invites/${encodeURIComponent(code)}/registrations`, { body: input }),
   myRegistrations: () => request<MyRegistration[]>("GET", "/me/registrations"),
+  submitRegistrationPayment: (registrationId: string, utr: string) =>
+    request<MyRegistration>("POST", `/me/registrations/${registrationId}/payment`, { body: { utr } }),
   withdrawRegistration: (registrationId: string) => request<MyRegistration>("POST", `/me/registrations/${registrationId}/withdraw`),
 
   refresh,

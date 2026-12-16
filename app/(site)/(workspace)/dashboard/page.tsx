@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { fetchUserMatches } from "@/lib/api";
 import { ghostBtn, primaryBtn, secondaryBtn } from "@/app/components/layout/appStyles";
 import { WorkspacePage, useWorkspaceUser } from "@/app/components/layout/Workspace";
-import { Alert, ButtonLink, Skeleton, useToast, cn } from "@/app/components/ui";
+import { Alert, ButtonLink, Skeleton, cn } from "@/app/components/ui";
+import { useCreateAuction } from "@/app/components/auction/useCreateAuction";
 import { formatWhen } from "@/lib/auction/format";
 import { readPendingInvite, type PendingInvite } from "@/lib/auction/invite";
 import { auctionService, useAuctionList } from "@/lib/auction/store";
 import type { AuctionListItem, MyRegistration } from "@/lib/auction/types";
-import { REGISTRATION_STATUS_LABEL, STATUS_LABEL } from "@/lib/auction/types";
+import { STATUS_LABEL, myRegistrationLabel } from "@/lib/auction/types";
 
 /*
  * Home: where every sign-in lands. It answers three questions in order: what needs me now, what can I
@@ -101,14 +101,12 @@ function pickNextStep(matches: MatchSummary[], auctions: AuctionListItem[]): Nex
 }
 
 export default function HomePage() {
-  const router = useRouter();
-  const toast = useToast();
   const auctions = useAuctionList();
   const user = useWorkspaceUser();
   const [matches, setMatches] = useState<MatchSummary[] | null>(null);
   const [registrations, setRegistrations] = useState<MyRegistration[] | null>(null);
   const [invite, setInvite] = useState<PendingInvite | null>(null);
-  const [creating, setCreating] = useState(false);
+  const { create: createAuction, creating, checkout, priceNote } = useCreateAuction();
   const userId = user?.id;
 
   useEffect(() => {
@@ -119,15 +117,6 @@ export default function HomePage() {
       .catch(() => setMatches([]));
     void auctionService.myRegistrations().then((r) => setRegistrations(r.ok ? r.value : []));
   }, [userId]);
-
-  const createAuction = async () => {
-    if (creating) return;
-    setCreating(true);
-    const result = await auctionService.createDraft();
-    setCreating(false);
-    if (!result.ok) toast(result.error, { tone: "error" });
-    else router.push(`/auctions/${result.value.id}`);
-  };
 
   // Live first, then setup in progress, then everything else by most recently touched.
   const rank = (a: AuctionListItem) => (isLiveAuction(a) ? 0 : isSetupAuction(a) ? 1 : 2);
@@ -158,6 +147,7 @@ export default function HomePage() {
         </Alert>
       )}
 
+      {checkout}
       {next && <NextStepRow step={next} />}
 
       <section className="flex flex-col gap-3" aria-label="Start something">
@@ -191,6 +181,7 @@ export default function HomePage() {
                 <Link href="/auctions" className={ghostBtn}>
                   All auctions
                 </Link>
+                {priceNote && <span className="text-xs text-fg-subtle">{priceNote}</span>}
               </>
             }
           />
@@ -239,7 +230,7 @@ export default function HomePage() {
             href: r.status === "approved" || r.auctionStatus === "live" ? `/auctions/${r.auctionId}/watch` : "/auctions/registrations",
             title: r.auctionName,
             meta: r.soldToTeam ? `Sold to ${r.soldToTeam}` : r.tournament || "Player registration",
-            status: REGISTRATION_STATUS_LABEL[r.status],
+            status: myRegistrationLabel(r),
             tone: r.status === "approved" ? "ok" : r.status === "rejected" ? "bad" : "idle",
           }))}
         />

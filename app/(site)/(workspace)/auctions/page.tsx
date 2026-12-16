@@ -15,6 +15,7 @@ import {
   cn,
   useToast,
 } from "@/app/components/ui";
+import { useCreateAuction } from "@/app/components/auction/useCreateAuction";
 import { formatWhen } from "@/lib/auction/format";
 import { readPendingInvite, type PendingInvite } from "@/lib/auction/invite";
 import { auctionService, useAuctionList, useAuctionListError } from "@/lib/auction/store";
@@ -59,7 +60,7 @@ export default function AuctionsPage() {
   const [sort, setSort] = useState<SortKey>("updated");
   const [page, setPage] = useState(0);
   const [pending, setPending] = useState<AuctionListItem | null>(null);
-  const [creating, setCreating] = useState(false);
+  const { create, creating, checkout, priceNote } = useCreateAuction();
   const [invite, setInvite] = useState<PendingInvite | null>(null);
   const [legacy, setLegacy] = useState(false);
 
@@ -116,17 +117,9 @@ export default function AuctionsPage() {
     })
     .slice(0, 3);
 
-  const create = async () => {
-    if (creating) return;
-    setCreating(true);
-    const result = await auctionService.createDraft();
-    setCreating(false);
-    if (!result.ok) toast(result.error, { tone: "error" });
-    else router.push(`/auctions/${result.value.id}`);
-  };
-
   return (
     <>
+      {checkout}
       <WorkspacePage
         title="Auctions"
         description="Set up a player auction, run it from the live room, and keep squads and purses in one place."
@@ -135,6 +128,7 @@ export default function AuctionsPage() {
             <Link href="/auctions/registrations" className={ghostBtn}>
               My registrations
             </Link>
+            {priceNote && <span className="text-xs text-fg-subtle">{priceNote}</span>}
             <button type="button" onClick={create} disabled={creating} className={primaryBtn}>
               <i className="ri-add-line text-sm" aria-hidden />
               New auction

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import RegistrationFee from "@/app/components/auction/RegistrationFee";
 import SiteHeader from "@/app/components/layout/SiteHeader";
 import { Select } from "@/app/components/auction/chrome";
 import { Alert, Badge, Button, ButtonLink, Card, Checkbox, EmptyState, Field, Input, Skeleton, Textarea, useToast } from "@/app/components/ui";
@@ -11,7 +12,7 @@ import { formatWhen, inr } from "@/lib/auction/format";
 import { clearPendingInvite, normalizeInviteCode, savePendingInvite } from "@/lib/auction/invite";
 import { auctionService } from "@/lib/auction/store";
 import type { InviteCard, InviteResolution, InviteState, MyRegistration, PlayerRole, RegistrationSubmit } from "@/lib/auction/types";
-import { PLAYER_ROLES, REGISTRATION_STATUS_LABEL, ROLE_LABEL } from "@/lib/auction/types";
+import { PLAYER_ROLES, ROLE_LABEL, myRegistrationLabel } from "@/lib/auction/types";
 import { getStoredUser, requestLogin } from "@/lib/session";
 
 /** Screens where the player can't register, with what to tell them. */
@@ -104,6 +105,12 @@ function InviteHeader({ card }: { card: InviteCard }) {
             <dd>{card.organiser}</dd>
           </div>
         )}
+        {card.fee != null && (
+          <div>
+            <dt className="text-fg-subtle">Registration fee</dt>
+            <dd>{inr(card.fee)}, paid to the organiser by UPI</dd>
+          </div>
+        )}
         {card.closesAt && (
           <div>
             <dt className="text-fg-subtle">Registration closes</dt>
@@ -160,12 +167,16 @@ function StatusCard({ registration, onChanged }: { registration: MyRegistration;
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-xl font-bold uppercase">Your registration</h2>
         <Badge tone={registration.status === "approved" ? "success" : registration.status === "rejected" ? "danger" : registration.status === "pending" ? "warning" : "neutral"}>
-          {REGISTRATION_STATUS_LABEL[registration.status]}
+          {myRegistrationLabel(registration)}
         </Badge>
       </div>
       <p className="text-sm text-fg-muted">
         {registration.soldToTeam
           ? `Sold to ${registration.soldToTeam}${registration.soldPrice != null ? ` for ${inr(registration.soldPrice)}` : ""}.`
+          : registration.status === "pending" && registration.payment?.payable
+            ? "Your place is held. Pay the registration fee and send the UTR to finish."
+          : registration.status === "pending" && registration.payment?.status === "submitted"
+            ? `The organiser will check your ${inr(registration.payment.amount)} payment (UTR ${registration.payment.utr}), then review your registration.`
           : registration.status === "pending"
             ? "The organiser will review it. We'll notify you when they decide."
             : registration.status === "approved"
@@ -178,6 +189,7 @@ function StatusCard({ registration, onChanged }: { registration: MyRegistration;
                     ? "You withdrew from this auction."
                     : "Registration closed before the organiser decided."}
       </p>
+      <RegistrationFee registration={registration} onPaid={onChanged} />
       <div className="flex flex-wrap gap-2">
         {(registration.status === "approved" || live) && (
           <ButtonLink href={`/auctions/${registration.auctionId}/watch`} icon={live ? "ri-broadcast-line" : "ri-eye-line"}>
@@ -189,7 +201,8 @@ function StatusCard({ registration, onChanged }: { registration: MyRegistration;
             variant="outline"
             disabled={busy}
             onClick={async () => {
-              if (!window.confirm("Withdraw from this auction? You can't register again with this link.")) return;
+              const sent = registration.payment?.status === "submitted" || registration.payment?.status === "approved";
+              if (!window.confirm(`Withdraw from this auction?${sent ? " Your fee isn't returned automatically: ask the organiser." : ""}`)) return;
               setBusy(true);
               const result = await auctionService.withdrawRegistration(registration.id);
               setBusy(false);
@@ -314,7 +327,7 @@ function RegistrationForm({ code, resolution, onDone }: { code: string; resoluti
       return;
     }
     clearPendingInvite();
-    toast(result.value.status === "approved" ? "You're in the player pool!" : "Registration sent.", { tone: "success" });
+    toast(result.value.status === "approved" ? "You're in the player pool!" : result.value.payment?.payable ? "Place held. Now pay the registration fee." : "Registration sent.", { tone: "success" });
     onDone();
   };
 
@@ -497,6 +510,13 @@ function RegistrationForm({ code, resolution, onDone }: { code: string; resoluti
             Teams and spectators see your name, photo and cricket details during the auction. Your phone number, date of birth, city and ID proof are shared
             only with the organiser. New details you entered are saved to your CricsHub profile.
           </p>
+          {form.fee != null && (
+            <p className="text-sm text-fg-muted">
+              {waitlist
+                ? `There's a ${inr(form.fee)} registration fee. You only pay if a place opens up.`
+                : `Next, pay the ${inr(form.fee)} registration fee to the organiser by UPI.`}
+            </p>
+          )}
           <div>
             <Checkbox
               checked={values.acceptTerms}
@@ -521,7 +541,7 @@ function RegistrationForm({ code, resolution, onDone }: { code: string; resoluti
               Back
             </Button>
             <Button disabled={busy} onClick={() => void submit()}>
-              {waitlist ? "Join the waitlist" : "Register"}
+              {waitlist ? "Join the waitlist" : form.fee != null ? "Continue to payment" : "Register"}
             </Button>
           </div>
         </div>

@@ -6,14 +6,17 @@ import {
   getSubscriptionQrInfo,
   getAddonQrInfo,
   getBundleQrInfo,
+  getAuctionQrInfo,
   createSubscriptionIntent,
   createAddonIntent,
   createBundleManualIntent,
+  createAuctionIntent,
   submitUtr,
   pollManualPaymentStatus,
   checkPendingSubscription,
   checkPendingAddon,
   checkPendingBundle,
+  checkPendingAuction,
   cancelManualPayment,
 } from "@/lib/api";
 import { Alert, Button, Field, Input, Modal, Skeleton, buttonClasses, cn } from "@/app/components/ui";
@@ -47,6 +50,8 @@ interface UpiCheckoutModalProps {
     bundleName: string;
     amount: number;
   };
+  /** Pays for creating one auction. */
+  auction?: boolean;
   userId: string;
 }
 
@@ -58,6 +63,7 @@ export default function UpiCheckoutModal({
   subscriptionPlan,
   addonPayload,
   bundlePayload,
+  auction,
   userId,
 }: UpiCheckoutModalProps) {
   const [step, setStep] = useState<CheckoutStep>("loading");
@@ -100,6 +106,8 @@ export default function UpiCheckoutModal({
             bundlePayload.matchId,
             bundlePayload.bundleId,
           );
+        } else if (auction) {
+          pending = await checkPendingAuction();
         }
 
         if (pending) {
@@ -136,6 +144,8 @@ export default function UpiCheckoutModal({
       data = await getAddonQrInfo(addonPayload.amount);
     } else if (bundlePayload) {
       data = await getBundleQrInfo(bundlePayload.amount);
+    } else if (auction) {
+      data = await getAuctionQrInfo();
     } else {
       throw new Error("No payment target provided.");
     }
@@ -192,6 +202,8 @@ export default function UpiCheckoutModal({
           userId,
           ...bundlePayload,
         });
+      } else if (auction) {
+        result = await createAuctionIntent();
       } else {
         throw new Error("No payment target.");
       }
@@ -249,10 +261,14 @@ export default function UpiCheckoutModal({
       : "6-Month Bundle"
     : bundlePayload
       ? bundlePayload.bundleName
-      : (addonPayload?.templateName ?? "Premium Overlay");
+      : auction
+        ? "Create one auction"
+        : (addonPayload?.templateName ?? "Premium Overlay");
 
+  // "pending" can be closed: the owner may take hours, and opening the checkout again resumes the wait.
   const canDismiss = [
     "qr",
+    "pending",
     "error",
     "confirmed",
     "rejected",
@@ -497,8 +513,8 @@ export default function UpiCheckoutModal({
               <ol className="space-y-2 text-sm text-fg-muted">
                 {[
                   "Owner verifies your UTR in their UPI app",
-                  "They click confirm — your access unlocks instantly",
-                  "You get an email confirmation. This page auto-updates.",
+                  auction ? "Once they approve, you can create your auction" : "They click confirm — your access unlocks instantly",
+                  "This page updates by itself. You can also close it and come back later.",
                 ].map((t, i) => (
                   <InstructionStep key={i} n={i + 1}>
                     {t}
@@ -542,6 +558,8 @@ export default function UpiCheckoutModal({
                 ? "Your subscription is now active."
                 : bundlePayload
                   ? `${bundlePayload.bundleName} has been unlocked for this match.`
+                  : auction
+                    ? "Opening your new auction."
                   : `${addonPayload?.templateName} overlay has been unlocked.`}
             </p>
           </div>

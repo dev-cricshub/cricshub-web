@@ -185,6 +185,10 @@ export interface RegistrationConfig {
   defaultCategory: string;
   basePrices: Record<string, number>;
   allowSuggestedPrice: boolean;
+  /** Players pay `fee` rupees to `upiId` (the organiser's own) to register. */
+  paid: boolean;
+  fee: number | null;
+  upiId: string | null;
   form: { photo: boolean; dateOfBirth: boolean; city: boolean; playingHistory: boolean; idProof: boolean };
   customQuestions: RegistrationQuestion[];
   eligibility: { minAge: number | null; cities: string[] };
@@ -231,7 +235,11 @@ export interface RegistrationRow {
   submittedAt: string;
   auctionPlayerId?: string;
   sameNameAs?: string[];
+  /** Missing = free registration. */
+  payment?: { status: RegistrationPaymentStatus; amount: number; utr?: string; reason?: string; submittedAt?: string };
 }
+
+export type RegistrationPaymentStatus = "due" | "submitted" | "approved" | "rejected";
 
 export interface RegistrationsOverview {
   funnel: { opens: number; signIns: number; submitted: number; approved: number };
@@ -262,6 +270,8 @@ export interface InviteCard {
   state: InviteState;
   opensAt?: string;
   closesAt?: string;
+  /** Registration fee in rupees; missing = free. */
+  fee?: number;
 }
 
 export interface MyRegistration {
@@ -277,6 +287,17 @@ export interface MyRegistration {
   canWithdraw: boolean;
   soldToTeam?: string;
   soldPrice?: number;
+  /** Missing = free registration. The UPI fields are only there while the player can pay. */
+  payment?: {
+    status: RegistrationPaymentStatus;
+    amount: number;
+    payable: boolean;
+    utr?: string;
+    reason?: string;
+    upiId?: string;
+    payeeName?: string;
+    upiLink?: string;
+  };
 }
 
 export interface InviteResolution {
@@ -289,6 +310,7 @@ export interface InviteResolution {
     allowSuggestedPrice: boolean;
     minAge: number | null;
     cities: string[];
+    fee?: number | null;
   };
   prefill?: { name?: string; photoUrl?: string; dateOfBirth?: string; city?: string; battingHand?: string; bowlingStyle?: string };
   registration?: MyRegistration;
@@ -321,6 +343,13 @@ export const REGISTRATION_STATUS_LABEL: Record<RegistrationStatus, string> = {
   withdrawn: "Withdrawn",
   expired: "Left out",
 };
+
+/** What the player sees: an unpaid fee comes before the organiser's review. */
+export function myRegistrationLabel(r: MyRegistration): string {
+  if (r.status === "pending" && r.payment?.payable) return r.payment.status === "rejected" ? "Payment not found" : "Payment due";
+  if (r.status === "pending" && r.payment?.status === "submitted") return "Checking payment";
+  return REGISTRATION_STATUS_LABEL[r.status];
+}
 
 /** Dashboard row (GET /auctions returns summaries, not full auctions). */
 export interface AuctionListItem {

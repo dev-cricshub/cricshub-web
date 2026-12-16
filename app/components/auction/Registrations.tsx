@@ -6,7 +6,7 @@ import { ConfirmDialog, Select, downloadText } from "@/app/components/auction/ch
 import { Alert, Badge, Button, Card, Checkbox, EmptyState, Field, Input, Modal, Skeleton, Switch, Textarea, useToast } from "@/app/components/ui";
 import { formatWhen, fromDateTimeLocal, inr, toDateTimeLocal } from "@/lib/auction/format";
 import { auctionService } from "@/lib/auction/store";
-import type { Auction, InviteLink, RegistrationConfig, RegistrationRow, RegistrationsOverview, RegistrationStatus } from "@/lib/auction/types";
+import type { Auction, InviteLink, RegistrationConfig, RegistrationPaymentStatus, RegistrationRow, RegistrationsOverview, RegistrationStatus } from "@/lib/auction/types";
 import { REGISTRATION_STATUS_LABEL, ROLE_LABEL } from "@/lib/auction/types";
 
 export const DEFAULT_REGISTRATION: RegistrationConfig = {
@@ -19,6 +19,9 @@ export const DEFAULT_REGISTRATION: RegistrationConfig = {
   defaultCategory: "B",
   basePrices: { A: 100_000, B: 50_000, C: 20_000 },
   allowSuggestedPrice: false,
+  paid: false,
+  fee: null,
+  upiId: null,
   form: { photo: true, dateOfBirth: false, city: true, playingHistory: false, idProof: false },
   customQuestions: [],
   eligibility: { minAge: null, cities: [] },
@@ -59,10 +62,12 @@ export function useRegistrations(auction: Auction) {
 
 // ─── Settings ────────────────────────────────────────────────────────────────
 
-export function RegistrationSettings({ auction, editable }: { auction: Auction; editable: boolean }) {
+export function RegistrationSettings({ auction, editable: canEdit }: { auction: Auction; editable: boolean }) {
   const toast = useToast();
   const [cfg, setCfg] = useState<RegistrationConfig>(() => ({ ...DEFAULT_REGISTRATION, ...auction.registration }));
   const [busy, setBusy] = useState(false);
+  // Locked while saving, so nothing typed meanwhile is overwritten by the server's answer.
+  const editable = canEdit && !busy;
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [citiesText, setCitiesText] = useState(() => (auction.registration?.eligibility.cities ?? []).join(", "));
   const dirty = JSON.stringify(cfg) !== JSON.stringify({ ...DEFAULT_REGISTRATION, ...auction.registration });
@@ -140,6 +145,57 @@ export function RegistrationSettings({ auction, editable }: { auction: Auction; 
             <div className="flex items-end pb-2">
               <Checkbox checked={cfg.waitlist} onChange={(waitlist) => patch({ waitlist })} label="Waitlist when full" />
             </div>
+          </div>
+
+          <div className="space-y-3">
+            <h3 className="text-sm font-semibold">Registration fee</h3>
+            <div className="flex flex-wrap gap-4">
+              {[false, true].map((paid) => (
+                <label key={String(paid)} className="flex items-center gap-2 text-sm">
+                  <input type="radio" name="registrationPaid" checked={cfg.paid === paid} disabled={!editable} onChange={() => patch({ paid })} />
+                  {paid ? "Players pay to register" : "Free"}
+                </label>
+              ))}
+            </div>
+            {cfg.paid && (
+              <>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Fee per player (₹)" required error={errors.fee}>
+                    {({ id, invalid }) => (
+                      <Input
+                        id={id}
+                        type="number"
+                        min={1}
+                        step={1}
+                        invalid={invalid}
+                        disabled={!editable}
+                        value={cfg.fee ?? ""}
+                        onChange={(e) => patch({ fee: e.target.value === "" ? null : Math.round(Number(e.target.value)) })}
+                      />
+                    )}
+                  </Field>
+                  <Field label="Your UPI ID" required hint="Players pay straight to it. Check it twice." error={errors.upiId}>
+                    {({ id, invalid }) => (
+                      <Input
+                        id={id}
+                        placeholder="name@bank"
+                        autoComplete="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        invalid={invalid}
+                        disabled={!editable}
+                        value={cfg.upiId ?? ""}
+                        onChange={(e) => patch({ upiId: e.target.value.trim() || null })}
+                      />
+                    )}
+                  </Field>
+                </div>
+                <p className="text-xs text-fg-muted">
+                  Players send you the UTR after paying. Match it with your bank or UPI app, approve the payment, then approve the player.
+                  CricsHub doesn&apos;t hold this money, so refunds are up to you. Players who already registered keep the fee they were shown.
+                </p>
+              </>
+            )}
           </div>
 
           <div className="space-y-3">
@@ -269,7 +325,7 @@ export function RegistrationSettings({ auction, editable }: { auction: Auction; 
             </Field>
           </div>
 
-          {editable && (
+          {canEdit && (
             <div className="flex justify-end">
               <Button disabled={!dirty || busy} onClick={() => void save()}>
                 Save registration settings
@@ -429,7 +485,14 @@ export function Funnel({ data }: { data: RegistrationsOverview }) {
   );
 }
 
-type Filter = RegistrationStatus | "review" | "all";
+const PAYMENT_BADGE: Record<RegistrationPaymentStatus, { label: string; tone: "neutral" | "warning" | "success" | "danger" }> = {
+  due: { label: "Not paid", tone: "neutral" },
+  submitted: { label: "Check payment", tone: "warning" },
+  approved: { label: "Paid", tone: "success" },
+  rejected: { label: "Payment not found", tone: "danger" },
+};
+
+type Filter = RegistrationStatus | "review" | "all" | "payments";
 
 export function ReviewQueue({ auction, items, onChanged }: { auction: Auction; items: RegistrationRow[]; onChanged: () => void }) {
   const toast = useToast();
@@ -437,10 +500,18 @@ export function ReviewQueue({ auction, items, onChanged }: { auction: Auction; i
   const [approve, setApprove] = useState<RegistrationRow | null>(null);
   const [reject, setReject] = useState<RegistrationRow | null>(null);
   const [open, setOpen] = useState<RegistrationRow | null>(null);
+  const [payApprove, setPayApprove] = useState<RegistrationRow | null>(null);
+  const [payReject, setPayReject] = useState<RegistrationRow | null>(null);
+  const paid = auction.registration?.paid === true;
+  const payments = items.filter((r) => r.payment);
+  const toCheck = payments.filter((r) => r.payment!.status === "submitted" && (r.status === "pending" || r.status === "waitlisted")).length;
+  const received = payments.filter((r) => r.payment!.status === "approved");
+  /** The fee is settled (or there is none), so the player can be approved. */
+  const settled = (r: RegistrationRow) => !paid || !r.payment || r.payment.status === "approved";
   const canDecide = auction.status === "draft" || auction.status === "scheduled";
 
   const rows = useMemo(
-    () => items.filter((r) => (filter === "all" ? true : filter === "review" ? r.status === "pending" || r.status === "waitlisted" : r.status === filter)),
+    () => items.filter((r) => (filter === "all" ? true : filter === "payments" ? r.payment?.status === "submitted" : filter === "review" ? r.status === "pending" || r.status === "waitlisted" : r.status === filter)),
     [items, filter],
   );
 
@@ -448,6 +519,15 @@ export function ReviewQueue({ auction, items, onChanged }: { auction: Auction; i
     const result = await auctionService.waitlist(auction.id, r.id);
     if (!result.ok) toast(result.error, { tone: "error" });
     else onChanged();
+  };
+
+  const offer = async (r: RegistrationRow) => {
+    const result = await auctionService.offerPlace(auction.id, r.id);
+    if (!result.ok) toast(result.error, { tone: "error" });
+    else {
+      toast(`${r.name} was asked to pay.`, { tone: "success" });
+      onChanged();
+    }
   };
 
   const exportCsv = async () => {
@@ -462,6 +542,7 @@ export function ReviewQueue({ auction, items, onChanged }: { auction: Auction; i
         <Select aria-label="Show" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className="max-w-[200px]">
           <option value="review">Needs a decision</option>
           <option value="all">All</option>
+          {payments.length > 0 && <option value="payments">Payments to check</option>}
           {(Object.keys(REGISTRATION_STATUS_LABEL) as RegistrationStatus[]).map((s) => (
             <option key={s} value={s}>
               {REGISTRATION_STATUS_LABEL[s]}
@@ -473,6 +554,12 @@ export function ReviewQueue({ auction, items, onChanged }: { auction: Auction; i
           Export CSV
         </Button>
       </div>
+      {payments.length > 0 && (
+        <p className="text-sm text-fg-muted">
+          {inr(received.reduce((sum, r) => sum + r.payment!.amount, 0))} received from {received.length} player{received.length === 1 ? "" : "s"}
+          {toCheck > 0 ? ` · ${toCheck} payment${toCheck === 1 ? "" : "s"} to check` : ""}
+        </p>
+      )}
       {rows.length === 0 ? (
         <EmptyState icon="ri-user-add-line" title={items.length === 0 ? "No registrations yet" : "Nothing here"} description={items.length === 0 ? "Share your invite link to get players in." : undefined} />
       ) : (
@@ -492,6 +579,7 @@ export function ReviewQueue({ auction, items, onChanged }: { auction: Auction; i
                   <span className="flex flex-wrap items-center gap-2 font-medium">
                     {r.name}
                     <Badge tone={statusTone(r.status)}>{REGISTRATION_STATUS_LABEL[r.status]}</Badge>
+                    {r.payment && <Badge tone={PAYMENT_BADGE[r.payment.status].tone}>{PAYMENT_BADGE[r.payment.status].label}</Badge>}
                     {r.sameNameAs?.length ? <Badge tone="warning">Same name as {r.sameNameAs.join(", ")}</Badge> : null}
                   </span>
                   <span className="block truncate text-xs text-fg-subtle">
@@ -500,13 +588,43 @@ export function ReviewQueue({ auction, items, onChanged }: { auction: Auction; i
                     {r.city ? ` · ${r.city}` : ""}
                     {r.suggestedBasePrice ? ` · asks ${inr(r.suggestedBasePrice)}` : ""}
                   </span>
+                  {r.payment && (
+                    <span className="block text-xs text-fg-muted">
+                      {inr(r.payment.amount)}
+                      {r.payment.utr ? (
+                        <>
+                          {" · UTR "}
+                          <span className="select-all break-all font-mono font-medium text-fg">{r.payment.utr}</span>
+                        </>
+                      ) : r.payment.status === "approved" ? " · marked as paid by you" : " · no UTR yet"}
+                    </span>
+                  )}
                 </span>
               </button>
               {canDecide && (r.status === "pending" || r.status === "waitlisted") && (
-                <div className="flex gap-1">
-                  <Button size="sm" onClick={() => setApprove(r)}>
-                    Approve
-                  </Button>
+                <div className="flex flex-wrap gap-1">
+                  {settled(r) ? (
+                    <Button size="sm" onClick={() => setApprove(r)}>
+                      Approve
+                    </Button>
+                  ) : r.payment!.status === "submitted" ? (
+                    <>
+                      <Button size="sm" onClick={() => setPayApprove(r)}>
+                        Approve payment
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => setPayReject(r)}>
+                        Not received
+                      </Button>
+                    </>
+                  ) : r.status === "waitlisted" ? (
+                    <Button size="sm" onClick={() => void offer(r)}>
+                      Offer a place
+                    </Button>
+                  ) : (
+                    <Button size="sm" variant="outline" onClick={() => setPayApprove(r)}>
+                      Mark as paid
+                    </Button>
+                  )}
                   {r.status === "pending" && (
                     <Button size="sm" variant="ghost" onClick={() => void waitlist(r)}>
                       Waitlist
@@ -528,6 +646,28 @@ export function ReviewQueue({ auction, items, onChanged }: { auction: Auction; i
       )}
       <ApproveSheet auction={auction} row={approve} onClose={() => setApprove(null)} onDone={onChanged} />
       <RejectSheet auction={auction} row={reject} onClose={() => setReject(null)} onDone={onChanged} />
+      <ConfirmDialog
+        open={!!payApprove}
+        title={payApprove?.payment?.utr && payApprove.payment.status === "submitted" ? "Approve this payment?" : "Mark as paid?"}
+        body={
+          payApprove?.payment
+            ? payApprove.payment.utr && payApprove.payment.status === "submitted"
+              ? `Check that ${inr(payApprove.payment.amount)} from ${payApprove.name} with UTR ${payApprove.payment.utr} reached your account.`
+              : `${payApprove.name} hasn't sent a valid UTR. Do this only if you received ${inr(payApprove.payment.amount)} another way, such as cash.`
+            : ""
+        }
+        confirmLabel={payApprove?.payment?.status === "submitted" ? "Approve payment" : "Mark as paid"}
+        onClose={() => setPayApprove(null)}
+        onConfirm={async () => {
+          if (!payApprove) return;
+          const result = await auctionService.approvePayment(auction.id, payApprove.id);
+          setPayApprove(null);
+          if (!result.ok) toast(result.error, { tone: "error" });
+          else toast(auction.registration?.approvalMode === "auto" ? "Payment approved. Player added to the pool." : "Payment approved. You can approve the player now.", { tone: "success" });
+          onChanged();
+        }}
+      />
+      <RejectSheet auction={auction} row={payReject} payment onClose={() => setPayReject(null)} onDone={onChanged} />
       <DetailSheet row={open} timezone={auction.timezone} onClose={() => setOpen(null)} />
     </div>
   );
@@ -602,7 +742,7 @@ function ApproveSheet({ auction, row, onClose, onDone }: { auction: Auction; row
   );
 }
 
-function RejectSheet({ auction, row, onClose, onDone }: { auction: Auction; row: RegistrationRow | null; onClose: () => void; onDone: () => void }) {
+function RejectSheet({ auction, row, payment, onClose, onDone }: { auction: Auction; row: RegistrationRow | null; payment?: boolean; onClose: () => void; onDone: () => void }) {
   const toast = useToast();
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -612,7 +752,7 @@ function RejectSheet({ auction, row, onClose, onDone }: { auction: Auction; row:
     <Modal
       open={!!row}
       onClose={onClose}
-      title={row ? `${removing ? "Remove" : "Reject"} ${row.name}?` : "Reject"}
+      title={payment ? "Payment not received?" : row ? `${removing ? "Remove" : "Reject"} ${row.name}?` : "Reject"}
       size="sm"
       footer={
         <>
@@ -625,7 +765,7 @@ function RejectSheet({ auction, row, onClose, onDone }: { auction: Auction; row:
             onClick={async () => {
               if (!row) return;
               setBusy(true);
-              const result = await auctionService.reject(auction.id, row.id, reason);
+              const result = payment ? await auctionService.rejectPayment(auction.id, row.id, reason) : await auctionService.reject(auction.id, row.id, reason);
               setBusy(false);
               if (!result.ok) toast(result.error, { tone: "error" });
               else {
@@ -634,15 +774,22 @@ function RejectSheet({ auction, row, onClose, onDone }: { auction: Auction; row:
               }
             }}
           >
-            {removing ? "Remove" : "Reject"}
+            {payment ? "Not received" : removing ? "Remove" : "Reject"}
           </Button>
         </>
       }
     >
       <div className="space-y-3">
         <p className="text-sm text-fg-muted">
-          {removing ? "They leave the player pool. " : ""}The player is told they weren&apos;t selected. If anyone is waitlisted, the first in line moves up.
+          {payment
+            ? `${row?.name ?? "The player"} is told you couldn't find ${row?.payment?.utr ? `UTR ${row.payment.utr}` : "the payment"} and can send another one. They keep their place until you decide.`
+            : `${removing ? "They leave the player pool. " : ""}The player is told they weren't selected. If anyone is waitlisted, the first in line moves up.`}
         </p>
+        {!payment && row?.payment && (row.payment.status === "approved" || row.payment.status === "submitted") && (
+          <Alert tone="warning">
+            {row.payment.status === "approved" ? `They paid you ${inr(row.payment.amount)}.` : `They say they paid ${inr(row.payment.amount)}.`} Refund it yourself if you owe it back; CricsHub doesn&apos;t hold the money.
+          </Alert>
+        )}
         <Field label="Reason" optional hint="Shown to the player.">
           {({ id }) => <Textarea id={id} maxLength={500} className="min-h-[80px]" value={reason} onChange={(e) => setReason(e.target.value)} />}
         </Field>
@@ -666,6 +813,9 @@ function DetailSheet({ row, timezone, onClose }: { row: RegistrationRow | null; 
         ["Bowling avg", row.bowlingAvg],
         ["Asked base price", row.suggestedBasePrice ? inr(row.suggestedBasePrice) : undefined],
         ["Via link", row.link],
+        ["Registration fee", row.payment ? `${inr(row.payment.amount)} · ${PAYMENT_BADGE[row.payment.status].label}` : undefined],
+        ["UTR", row.payment?.utr],
+        ["UTR sent", row.payment?.submittedAt ? formatWhen(row.payment.submittedAt, timezone) : undefined],
         ["Registered", formatWhen(row.submittedAt, timezone)],
       ]
     : [];
@@ -716,6 +866,12 @@ function DetailSheet({ row, timezone, onClose }: { row: RegistrationRow | null; 
 /** Registrations tab: funnel, links and the review queue. */
 export function RegistrationsPanel({ auction }: { auction: Auction }) {
   const { data, error, reload } = useRegistrations(auction);
+  // Just switched on here: keep the settings open so the organiser sets the fee before sharing the link.
+  const [openSettings, setOpenSettings] = useState(false);
+  const off = !auction.registration?.enabled;
+  useEffect(() => {
+    if (off) setOpenSettings(true);
+  }, [off]);
   if (!auction.registration?.enabled) {
     return (
       <Card className="space-y-3">
@@ -737,8 +893,11 @@ export function RegistrationsPanel({ auction }: { auction: Auction }) {
         <h2 className="font-display text-lg font-bold uppercase">Registrations</h2>
         <ReviewQueue auction={auction} items={data.items} onChanged={reload} />
       </section>
-      <details className="rounded-card border border-line bg-surface p-4">
-        <summary className="cursor-pointer text-sm font-semibold">Registration settings</summary>
+      <details open={openSettings} onToggle={(e) => setOpenSettings(e.currentTarget.open)} className="rounded-card border border-line bg-surface p-4">
+        <summary className="cursor-pointer text-sm font-semibold">
+          Registration settings
+          <span className="font-normal text-fg-muted"> · {auction.registration.paid && auction.registration.fee ? `${inr(auction.registration.fee)} per player` : "Free to register"}</span>
+        </summary>
         <div className="mt-4">
           <RegistrationSettings auction={auction} editable={auction.status === "draft" || auction.status === "scheduled"} />
         </div>

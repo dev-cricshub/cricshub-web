@@ -1,27 +1,35 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { primaryBtn, secondaryBtn } from "@/app/components/layout/appStyles";
+import RegistrationFee from "@/app/components/auction/RegistrationFee";
 import { WorkspacePage } from "@/app/components/layout/Workspace";
 import { AuctionStatusBadge } from "@/app/components/auction/chrome";
-import { Alert, Badge, Skeleton } from "@/app/components/ui";
+import { Alert, Badge, Modal, Skeleton } from "@/app/components/ui";
 import { formatWhen, inr } from "@/lib/auction/format";
 import { auctionService } from "@/lib/auction/store";
 import type { MyRegistration } from "@/lib/auction/types";
-import { REGISTRATION_STATUS_LABEL } from "@/lib/auction/types";
+import { myRegistrationLabel } from "@/lib/auction/types";
 
 /** Every auction the signed-in player registered for, newest first. */
 export default function MyRegistrationsPage() {
   const [items, setItems] = useState<MyRegistration[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [paying, setPaying] = useState<MyRegistration | null>(null);
+
+  const load = useCallback(
+    () =>
+      auctionService.myRegistrations().then((result) => {
+        if (result.ok) setItems(result.value);
+        else setError(result.error);
+      }),
+    [],
+  );
   useEffect(() => {
-    void auctionService.myRegistrations().then((result) => {
-      if (result.ok) setItems(result.value);
-      else setError(result.error);
-    });
-  }, []);
+    void load();
+  }, [load]);
 
   return (
     <WorkspacePage title="My registrations" description="Auctions you registered for as a player.">
@@ -46,7 +54,7 @@ export default function MyRegistrationsPage() {
                     <span className="truncate text-[13px] font-medium text-fg">{r.auctionName}</span>
                     <AuctionStatusBadge status={r.auctionStatus} />
                     <Badge tone={r.status === "approved" ? "success" : r.status === "rejected" ? "danger" : r.status === "pending" ? "warning" : "neutral"}>
-                      {REGISTRATION_STATUS_LABEL[r.status]}
+                      {myRegistrationLabel(r)}
                     </Badge>
                   </span>
                   <span className="text-xs text-fg-subtle">
@@ -61,6 +69,11 @@ export default function MyRegistrationsPage() {
                   )}
                   {r.status === "rejected" && r.reason && <span className="text-xs text-fg-muted">{r.reason}</span>}
                 </div>
+                {r.payment?.payable && (
+                  <button type="button" className={primaryBtn} onClick={() => setPaying(r)}>
+                    Pay {inr(r.payment.amount)}
+                  </button>
+                )}
                 {(r.status === "approved" || live) && (
                   <Link href={`/auctions/${r.auctionId}/watch`} className={live ? primaryBtn : secondaryBtn}>
                     {live ? "Watch live" : "Open"}
@@ -71,6 +84,17 @@ export default function MyRegistrationsPage() {
           })}
         </ul>
       )}
+      <Modal open={!!paying} onClose={() => setPaying(null)} title={paying?.auctionName ?? ""} size="sm">
+        {paying && (
+          <RegistrationFee
+            registration={paying}
+            onPaid={() => {
+              setPaying(null);
+              void load();
+            }}
+          />
+        )}
+      </Modal>
     </WorkspacePage>
   );
 }
