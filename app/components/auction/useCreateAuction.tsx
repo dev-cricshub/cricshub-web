@@ -28,7 +28,7 @@ export function useCreateAuction() {
     setCreating(true);
     const result = await auctionService.createDraft();
     setCreating(false);
-    if (result.ok) router.push(`/auctions/${result.value.id}`);
+    if (result.ok) router.push(`/auctions/${result.value.id}?setup=fee`);
     else if (result.code === "PAYMENT_REQUIRED") setPaying(true);
     else toast(result.error, { tone: "error" });
   }, [creating, router, toast]);

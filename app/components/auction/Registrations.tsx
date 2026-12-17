@@ -905,3 +905,132 @@ export function RegistrationsPanel({ auction }: { auction: Auction }) {
     </div>
   );
 }
+
+// ─── First-time fee setup ────────────────────────────────────────────────────
+
+/**
+ * Shown right after a new auction is created: free or paid player registration, with the fee and the
+ * organiser's UPI ID. Saving turns self-registration on; everything stays editable under Registrations.
+ */
+export function RegistrationFeeSetup({ auction, onClose, onSaved }: { auction: Auction; onClose: () => void; onSaved: () => void }) {
+  const toast = useToast();
+  const base = { ...DEFAULT_REGISTRATION, ...auction.registration };
+  const [paid, setPaid] = useState<boolean | null>(auction.registration?.enabled ? base.paid : null);
+  const [fee, setFee] = useState<number | null>(base.fee);
+  const [upiId, setUpiId] = useState<string>(base.upiId ?? "");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    if (paid == null) return;
+    const local: Record<string, string> = {};
+    if (paid && (!fee || fee < 1)) local.fee = "Enter the fee each player pays.";
+    if (paid && !/^[A-Za-z0-9._-]{2,100}@[A-Za-z][A-Za-z0-9]{1,63}$/.test(upiId.trim())) local.upiId = "Enter your UPI ID, like name@bank.";
+    setErrors(local);
+    if (Object.keys(local).length) return;
+    setBusy(true);
+    const result = await auctionService.saveRegistration(auction.id, {
+      ...base,
+      enabled: true,
+      paid,
+      fee: paid ? fee : null,
+      upiId: paid ? upiId.trim() : null,
+    });
+    setBusy(false);
+    if (!result.ok) {
+      setErrors(Object.fromEntries((result.fields ?? []).map((f) => [f.path.replace(/^registration\./, ""), f.message])));
+      toast(result.error, { tone: "error" });
+      return;
+    }
+    toast(paid ? "Registration fee set. Share the invite link with players." : "Free registration is on. Share the invite link with players.", { tone: "success" });
+    onSaved();
+  };
+
+  const option = (value: boolean, title: string, desc: string) => (
+    <label
+      className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm transition-colors ${
+        paid === value ? "border-primary bg-primary-soft" : "border-line hover:bg-surface-2"
+      }`}
+    >
+      <input type="radio" name="feeSetupPaid" className="mt-1" checked={paid === value} disabled={busy} onChange={() => setPaid(value)} />
+      <span>
+        <span className="block font-medium text-fg">{title}</span>
+        <span className="block text-xs text-fg-muted">{desc}</span>
+      </span>
+    </label>
+  );
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      dismissible={!busy}
+      title="Charge players a registration fee?"
+      description="Players join through your invite link. Choose whether they pay you to register."
+      footer={
+        <div className="flex w-full flex-wrap justify-end gap-2">
+          <Button variant="ghost" disabled={busy} onClick={onClose}>
+            Skip for now
+          </Button>
+          <Button disabled={paid == null || busy} onClick={() => void save()}>
+            {busy ? "Saving…" : "Save and continue"}
+          </Button>
+        </div>
+      }
+    >
+      <div className="space-y-4">
+        <div className="grid gap-2 sm:grid-cols-2">
+          {option(false, "No, it's free", "Players register without paying.")}
+          {option(true, "Yes, players pay", "Players pay you by UPI, then you approve them.")}
+        </div>
+        {paid && (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Fee per player (₹)" required error={errors.fee}>
+                {({ id, invalid }) => (
+                  <Input
+                    id={id}
+                    type="number"
+                    min={1}
+                    step={1}
+                    invalid={invalid}
+                    disabled={busy}
+                    value={fee ?? ""}
+                    onChange={(e) => {
+                      setFee(e.target.value === "" ? null : Math.round(Number(e.target.value)));
+                      setErrors(({ fee: _, ...rest }) => rest);
+                    }}
+                  />
+                )}
+              </Field>
+              <Field label="Your UPI ID" required hint="Players pay straight to it. Check it twice." error={errors.upiId}>
+                {({ id, invalid }) => (
+                  <Input
+                    id={id}
+                    placeholder="name@bank"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    invalid={invalid}
+                    disabled={busy}
+                    value={upiId}
+                    onChange={(e) => {
+                      setUpiId(e.target.value);
+                      setErrors(({ upiId: _, ...rest }) => rest);
+                    }}
+                  />
+                )}
+              </Field>
+            </div>
+            <ol className="list-decimal space-y-1 pl-5 text-xs text-fg-muted">
+              <li>Players open your invite link and register. Their place is held.</li>
+              <li>They scan the UPI QR for your ID, pay {fee ? inr(fee) : "the fee"} and send the UTR.</li>
+              <li>You match the UTR with your bank or UPI app, approve the payment, then approve the player.</li>
+            </ol>
+            <p className="text-xs text-fg-muted">CricsHub doesn&apos;t hold this money, so refunds are up to you.</p>
+          </>
+        )}
+      </div>
+    </Modal>
+  );
+}

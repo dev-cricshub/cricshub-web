@@ -7,7 +7,7 @@ import { ghostBtn, primaryBtn, secondaryBtn, softBtn } from "@/app/components/la
 import { PendingStartDialog } from "@/app/components/auction/chrome";
 import { StreamLinkDialog } from "@/app/components/auction/StreamLink";
 import { PlayerPool, Results, Settings } from "@/app/components/auction/AdminPanels";
-import { DEFAULT_REGISTRATION, RegistrationsPanel, useRegistrations } from "@/app/components/auction/Registrations";
+import { DEFAULT_REGISTRATION, RegistrationFeeSetup, RegistrationsPanel, useRegistrations } from "@/app/components/auction/Registrations";
 import { CsvImport, DetailsForm, PendingQueue, PlayerEditor, TEAM_COLORS, TIME_ZONES, TeamEditor } from "@/app/components/auction/SetupForms";
 import { Input, Logo, Modal, Switch, useToast, cn } from "@/app/components/ui";
 import { editable, highestBid, playerById, queue, squadOf, teamBudget, teamById, teamRemaining, teamSpent, validateConfig } from "@/lib/auction/engine";
@@ -125,6 +125,9 @@ export function AuctionAdmin({ auction }: { auction: Auction }) {
   const [pendingStart, setPendingStart] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [streamOpen, setStreamOpen] = useState(false);
+  // ?setup=fee: asked once, right after the auction is created.
+  const feeSetup = params.get("setup") === "fee" && editable(auction);
+  const closeFeeSetup = () => go(section);
 
   const rulesConfirmed = useRulesConfirmed(auction);
   const steps = setupSteps(auction, rulesConfirmed);
@@ -393,6 +396,7 @@ export function AuctionAdmin({ auction }: { auction: Auction }) {
         </main>
       </div>
 
+      {feeSetup && <RegistrationFeeSetup auction={auction} onClose={closeFeeSetup} onSaved={() => go("registrations")} />}
       {streamOpen && <StreamLinkDialog auctionId={auction.id} teams={auction.teams} onClose={() => setStreamOpen(false)} />}
       <PendingStartDialog
         message={pendingStart}
