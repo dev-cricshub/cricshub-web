@@ -445,6 +445,9 @@ export const auctionService = {
   streamLink: (id: string, renew = false) =>
     request<{ token: string | null }>("POST", `/${id}/stream-link`, renew ? { query: { renew: "true" } } : {}),
   cancelStreamLink: (id: string) => request<{ token: string | null }>("DELETE", `/${id}/stream-link`),
+  /** What is on air in the OBS/vMix overlay, besides the automatic player card. */
+  overlay: (id: string) => request<OverlayState>("GET", `/${id}/overlay`),
+  setOverlay: (id: string, state: OverlayState) => request<OverlayState>("PUT", `/${id}/overlay`, { body: state }),
 
   // ─── Self-registration (player) ──────────────────────────────────────────
 
@@ -606,6 +609,53 @@ const STREAM_POLL_MS = 1000;
  * Deliberately separate from the cache and socket above, which need a signed-in user. No login is sent, so the
  * page shows the same thing on any computer. Connection drops keep the last picture on air and retry.
  */
+export interface OverlayState {
+  lowerThird: boolean;
+  widget: "none" | "purses" | "squad";
+  squadTeamId: string | null;
+}
+
+export const DEFAULT_OVERLAY: OverlayState = { lowerThird: true, widget: "none", squadTeamId: null };
+
+/** The overlay page's on-air settings, polled with the stream link (no login). */
+export function useStreamOverlay(token: string): OverlayState {
+  const [state, setState] = useState<OverlayState>(DEFAULT_OVERLAY);
+  useEffect(() => {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const poll = async () => {
+      const ctl = new AbortController();
+      const timeout = setTimeout(() => ctl.abort(), 8000);
+      try {
+        const res = await fetch(`${BASE}/stream/${encodeURIComponent(token)}/overlay`, {
+          credentials: "omit",
+          cache: "no-store",
+          signal: ctl.signal,
+        });
+        if (res.ok && !stopped) {
+          const next = (await res.json()) as OverlayState;
+          setState((prev) =>
+            prev.lowerThird === next.lowerThird && prev.widget === next.widget && prev.squadTeamId === next.squadTeamId
+              ? prev
+              : next,
+          );
+        }
+      } catch {
+        // keep the last state; try again on the next tick
+      } finally {
+        clearTimeout(timeout);
+        if (!stopped) timer = setTimeout(poll, 1500);
+      }
+    };
+    void poll();
+    return () => {
+      stopped = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [token]);
+  return state;
+}
+
 export function useStreamAuction(token: string): Auction | null | undefined {
   const [auction, setAuction] = useState<Auction | null | undefined>(undefined);
   useEffect(() => {

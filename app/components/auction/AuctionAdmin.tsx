@@ -393,7 +393,7 @@ export function AuctionAdmin({ auction }: { auction: Auction }) {
         </main>
       </div>
 
-      {streamOpen && <StreamLinkDialog auctionId={auction.id} onClose={() => setStreamOpen(false)} />}
+      {streamOpen && <StreamLinkDialog auctionId={auction.id} teams={auction.teams} onClose={() => setStreamOpen(false)} />}
       <PendingStartDialog
         message={pendingStart}
         onClose={() => setPendingStart(null)}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AppHeader } from "@/app/components/layout/AppHeader";
 import { AuctionStatusBadge, ConfirmDialog, PendingStartDialog } from "@/app/components/auction/chrome";
+import { StreamLinkDialog } from "@/app/components/auction/StreamLink";
 import { Alert, Button, Modal, useToast, cn } from "@/app/components/ui";
 import {
   highestBid,
@@ -38,6 +39,7 @@ function compactInr(n: number): string {
 export function LiveConsole({ auction }: { auction: Auction }) {
   const toast = useToast();
   const [now, setNow] = useState(() => Date.now());
+  const [streamOpen, setStreamOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // State updates are async, so two clicks (or key presses) in the same tick would both see busy=false.
@@ -161,6 +163,13 @@ export function LiveConsole({ auction }: { auction: Auction }) {
         context={auction.name}
         trailing={
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setStreamOpen(true)}
+              className="flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3 text-[13px] font-semibold text-fg hover:border-line-strong"
+            >
+              <i className="ri-live-line" aria-hidden /> <span className="hidden sm:inline">Stream overlay</span>
+            </button>
             <Link
               href={`/auctions/${auction.id}/watch?screen=big`}
               target="_blank"
@@ -624,6 +633,7 @@ export function LiveConsole({ auction }: { auction: Auction }) {
           void run(() => auctionService.start(auction.id, pending));
         }}
       />
+      {streamOpen && <StreamLinkDialog auctionId={auction.id} teams={auction.teams} onClose={() => setStreamOpen(false)} />}
     </>
   );
 }

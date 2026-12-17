@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import { ghostBtn, primaryBtn, secondaryBtn } from "@/app/components/layout/appStyles";
 import { Input, Modal, cn, useToast } from "@/app/components/ui";
-import { auctionService } from "@/lib/auction/store";
+import { auctionService, DEFAULT_OVERLAY, type OverlayState } from "@/lib/auction/store";
+import type { AuctionTeam } from "@/lib/auction/types";
 
 /** The auctioneer's OBS/vMix link: copy it, replace it or turn it off. Opening the dialog creates the link. */
-export function StreamLinkDialog({ auctionId, onClose }: { auctionId: string; onClose: () => void }) {
+export function StreamLinkDialog({ auctionId, teams = [], onClose }: { auctionId: string; teams?: AuctionTeam[]; onClose: () => void }) {
   const toast = useToast();
   // undefined: loading; null: no link (turned off, or it could not be loaded)
   const [token, setToken] = useState<string | null | undefined>(undefined);
@@ -14,7 +15,13 @@ export function StreamLinkDialog({ auctionId, onClose }: { auctionId: string; on
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const url = token ? `${window.location.origin}/auction-stream/${token}` : "";
+  const overlayUrl = token ? `${window.location.origin}/auction-overlay/${token}` : "";
   const designs = [
+    {
+      label: "Overlay on your camera",
+      hint: "Transparent graphics over the hall camera: player card, live bids, SOLD / UNSOLD and next player change by themselves.",
+      url: overlayUrl,
+    },
     { label: "Big screen", hint: "Full-screen TV look with large text. Best for most streams.", url },
     { label: "Spectator page", hint: "Bids, every team's purse and latest sales on one page.", url: `${url}?design=spectator` },
   ];
@@ -87,6 +94,7 @@ export function StreamLinkDialog({ auctionId, onClose }: { auctionId: string; on
               <p className="text-xs text-fg-subtle">{d.hint}</p>
             </div>
           ))}
+          <OverlayControls auctionId={auctionId} teams={teams} />
           <dl className="flex flex-col gap-2 text-sm text-fg-muted">
             <div>
               <dt className="inline font-medium text-fg">OBS: </dt>
@@ -119,5 +127,95 @@ export function StreamLinkDialog({ auctionId, onClose }: { auctionId: string; on
         </div>
       )}
     </Modal>
+  );
+}
+
+/** What the camera overlay shows besides the automatic player card: like tapping a scoring overlay on air. */
+function OverlayControls({ auctionId, teams }: { auctionId: string; teams: AuctionTeam[] }) {
+  const toast = useToast();
+  const [state, setState] = useState<OverlayState | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let closed = false;
+    void auctionService.overlay(auctionId).then((r) => {
+      if (!closed) setState(r.ok ? r.value : DEFAULT_OVERLAY);
+    });
+    return () => {
+      closed = true;
+    };
+  }, [auctionId]);
+
+  const apply = async (next: OverlayState) => {
+    const prev = state;
+    setState(next);
+    setBusy(true);
+    const r = await auctionService.setOverlay(auctionId, next);
+    setBusy(false);
+    if (!r.ok) {
+      setState(prev);
+      toast(r.error, { tone: "error" });
+    } else setState(r.value);
+  };
+
+  if (!state) return <p className="text-sm text-fg-muted">Loading overlay controls…</p>;
+
+  const chip = (on: boolean) =>
+    cn(
+      "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-semibold transition-colors disabled:opacity-60",
+      on ? "border-primary bg-primary-soft text-fg ring-1 ring-primary" : "border-line bg-surface-2 text-fg-muted hover:border-line-strong hover:text-fg",
+    );
+
+  return (
+    <section aria-label="Overlay on air" className="flex flex-col gap-3 rounded-xl border border-line bg-surface-2/40 p-3">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold text-fg">On air in the overlay</p>
+          <p className="text-xs text-fg-subtle">Changes show in OBS / vMix within 2 seconds.</p>
+        </div>
+        <button
+          type="button"
+          disabled={busy}
+          aria-pressed={state.lowerThird}
+          className={chip(state.lowerThird)}
+          onClick={() => void apply({ ...state, lowerThird: !state.lowerThird })}
+        >
+          <i className={state.lowerThird ? "ri-eye-line" : "ri-eye-off-line"} aria-hidden />
+          Player card {state.lowerThird ? "on" : "off"}
+        </button>
+      </div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Side panel">
+        <button type="button" disabled={busy} aria-pressed={state.widget === "none"} className={chip(state.widget === "none")} onClick={() => void apply({ ...state, widget: "none", squadTeamId: null })}>
+          No side panel
+        </button>
+        <button type="button" disabled={busy} aria-pressed={state.widget === "purses"} className={chip(state.widget === "purses")} onClick={() => void apply({ ...state, widget: "purses", squadTeamId: null })}>
+          <i className="ri-wallet-3-line" aria-hidden />
+          Team purses
+        </button>
+      </div>
+      {teams.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <p className="text-xs font-medium text-fg-muted">Squad card</p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Squad card">
+            {teams.map((t) => {
+              const on = state.widget === "squad" && state.squadTeamId === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  disabled={busy}
+                  aria-pressed={on}
+                  className={chip(on)}
+                  onClick={() => void apply({ ...state, widget: on ? "none" : "squad", squadTeamId: on ? null : t.id })}
+                >
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: t.color }} aria-hidden />
+                  {t.shortName}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </section>
   );
 }

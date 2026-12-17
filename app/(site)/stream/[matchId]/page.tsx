@@ -1107,14 +1107,14 @@ const BUNDLE_OVERLAY_DETAILS: Record<
   },
   aero_score_pro: {
     icon: "ri-bar-chart-horizontal-line",
-    title: "Aero Score Bar (Pro)",
-    desc: "Full-width broadcast score bar with this over and chase.",
+    title: "T20 2026 Score Bar",
+    desc: "Full-width score bar with this over, chase and 4 / 6 / wicket animations.",
     previewBg: "#EAF0F7",
   },
   aero_score_chevron: {
     icon: "ri-arrow-left-right-line",
-    title: "Chevron Score Bar",
-    desc: "Broadcast strip with team wings, score hub, toss or chase line and this over.",
+    title: "IPL 2026 Score Bar",
+    desc: "Broadcast strip with team wings, score hub and 4 / 6 / wicket animations.",
     previewBg: "#2D056D",
   },
   aero_summary: {
@@ -1180,7 +1180,7 @@ function BundleInfoModal({
       title={bundle.name}
       description={
         <span className="font-mono tabular-nums">
-          {cards.length} overlays · ₹{bundle.price}/match
+          {cards.length} {cards.length === 1 ? "overlay" : "overlays"} · ₹{bundle.price}/match
         </span>
       }
       footer={
@@ -1334,7 +1334,7 @@ export default function StreamDashboard() {
   const [infoBundleId, setInfoBundleId] = useState<string | null>(null);
   const [brandingConfig, setBrandingConfig] = useState(DEFAULT_BRANDING_CONFIG);
   const [overlayTab, setOverlayTab] = useState<
-    "basic" | "glass" | "material" | "aero"
+    "t20_2026" | "ipl_2026" | "basic" | "glass" | "material" | "aero"
   >("basic");
 
   // ── Sidebar drawer state (mobile) ──
@@ -1354,7 +1354,11 @@ export default function StreamDashboard() {
       "bundle-material",
     );
     const aero = (matchSub?.purchasedBundleIds ?? []).includes("bundle-aero");
-    if (basic) setOverlayTab("basic");
+    const t20 = (matchSub?.purchasedBundleIds ?? []).includes("bundle-t20-2026");
+    const ipl26 = (matchSub?.purchasedBundleIds ?? []).includes("bundle-ipl-2026");
+    if (t20) setOverlayTab("t20_2026");
+    else if (ipl26) setOverlayTab("ipl_2026");
+    else if (basic) setOverlayTab("basic");
     else if (glass) setOverlayTab("glass");
     else if (material) setOverlayTab("material");
     else if (aero) setOverlayTab("aero");
@@ -1420,7 +1424,15 @@ export default function StreamDashboard() {
   const hasAeroBundle = (matchSub?.purchasedBundleIds ?? []).includes(
     "bundle-aero",
   );
+  const hasT20Bundle = (matchSub?.purchasedBundleIds ?? []).includes(
+    "bundle-t20-2026",
+  );
+  const hasIpl2026Bundle = (matchSub?.purchasedBundleIds ?? []).includes(
+    "bundle-ipl-2026",
+  );
   const hasAnyBundle =
+    hasT20Bundle ||
+    hasIpl2026Bundle ||
     hasBasicBundle ||
     hasGlassBundle ||
     hasMaterialBundle ||
@@ -1905,6 +1917,24 @@ export default function StreamDashboard() {
       previewBg: "#030712",
     },
   ];
+  const T20_2026_BUNDLE_BANNERS = [
+    {
+      icon: "ri-bar-chart-horizontal-line",
+      title: "T20 2026 Score Bar",
+      desc: "Full-width score bar with FOUR / SIX / OUT! animations.",
+      key: "aero_score_pro",
+      previewBg: "#EAF0F7",
+    },
+  ];
+  const IPL_2026_BUNDLE_BANNERS = [
+    {
+      icon: "ri-arrow-left-right-line",
+      title: "IPL 2026 Score Bar",
+      desc: "Broadcast strip with FOUR / SIX / OUT! animations.",
+      key: "aero_score_chevron",
+      previewBg: "#2D056D",
+    },
+  ];
   const AERO_BUNDLE_BANNERS = [
     {
       icon: "ri-layout-top-2-line",
@@ -1960,20 +1990,6 @@ export default function StreamDashboard() {
       previewBg: "#FFFFFF",
     },
     {
-      icon: "ri-bar-chart-horizontal-line",
-      title: "Aero Score Bar (Pro)",
-      desc: "Full-width broadcast score bar.",
-      key: "aero_score_pro",
-      previewBg: "#EAF0F7",
-    },
-    {
-      icon: "ri-arrow-left-right-line",
-      title: "Chevron Score Bar",
-      desc: "Broadcast strip with team wings.",
-      key: "aero_score_chevron",
-      previewBg: "#2D056D",
-    },
-    {
       icon: "ri-file-list-3-line",
       title: "Aero Match Summary",
       desc: "Soft pill-shaped data badges.",
@@ -1990,7 +2006,29 @@ export default function StreamDashboard() {
     </span>
   );
   const renderBundleTabs = (showMaterialAero: boolean) => {
-    const items: TabItem<"basic" | "glass" | "material" | "aero">[] = [
+    const items: TabItem<
+      "t20_2026" | "ipl_2026" | "basic" | "glass" | "material" | "aero"
+    >[] = [
+      {
+        key: "t20_2026",
+        icon: "ri-trophy-line",
+        label: (
+          <>
+            T20 2026
+            {hasT20Bundle && ownedMark("Owned")}
+          </>
+        ),
+      },
+      {
+        key: "ipl_2026",
+        icon: "ri-fire-line",
+        label: (
+          <>
+            IPL 2026
+            {hasIpl2026Bundle && ownedMark("Owned")}
+          </>
+        ),
+      },
       {
         key: "basic",
         icon: "ri-gift-line",
@@ -2560,7 +2598,9 @@ export default function StreamDashboard() {
                 )}
 
                 {/* Bundle overlay tabs */}
-                {(hasBasicBundle ||
+                {(hasT20Bundle ||
+                  hasIpl2026Bundle ||
+                  hasBasicBundle ||
                   hasGlassBundle ||
                   hasMaterialBundle ||
                   hasAeroBundle) && (
@@ -2575,6 +2615,20 @@ export default function StreamDashboard() {
                       }
                     />
                     {renderBundleTabs(true)}
+                    {overlayTab === "t20_2026" &&
+                      renderBannerGrid(
+                        T20_2026_BUNDLE_BANNERS,
+                        hasT20Bundle,
+                        "T20 2026 Bundle",
+                        true,
+                      )}
+                    {overlayTab === "ipl_2026" &&
+                      renderBannerGrid(
+                        IPL_2026_BUNDLE_BANNERS,
+                        hasIpl2026Bundle,
+                        "IPL 2026 Bundle",
+                        true,
+                      )}
                     {overlayTab === "basic" &&
                       renderBannerGrid(
                         INCLUDED_BANNERS_ADMIN,
@@ -2695,7 +2749,8 @@ export default function StreamDashboard() {
                                     className="mt-1 inline-flex items-center gap-1 rounded text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                   >
                                     <i className="ri-eye-line" aria-hidden />
-                                    {bundle.bannerKeys?.length ?? 8} overlays
+                                    {bundle.bannerKeys?.length ?? 8}{" "}
+                                    {(bundle.bannerKeys?.length ?? 8) === 1 ? "overlay" : "overlays"}
                                   </button>
                                 </div>
                                 {isFreeWithSubscription ? (
@@ -2944,7 +2999,7 @@ export default function StreamDashboard() {
                   </section>
                 )}
 
-                {(hasBasicBundle || hasGlassBundle) && (
+                {(hasT20Bundle || hasIpl2026Bundle || hasBasicBundle || hasGlassBundle) && (
                   <section className="space-y-4">
                     <SectionTitle
                       className="mb-0"
@@ -2956,6 +3011,20 @@ export default function StreamDashboard() {
                       }
                     />
                     {renderBundleTabs(false)}
+                    {overlayTab === "t20_2026" &&
+                      renderBannerGrid(
+                        T20_2026_BUNDLE_BANNERS,
+                        hasT20Bundle,
+                        "T20 2026 Bundle",
+                        false,
+                      )}
+                    {overlayTab === "ipl_2026" &&
+                      renderBannerGrid(
+                        IPL_2026_BUNDLE_BANNERS,
+                        hasIpl2026Bundle,
+                        "IPL 2026 Bundle",
+                        false,
+                      )}
                     {overlayTab === "basic" &&
                       renderBannerGrid(
                         INCLUDED_BANNERS_ADMIN,

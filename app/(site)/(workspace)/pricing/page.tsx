@@ -87,7 +87,7 @@ const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       "Priority support",
     ],
     bundleFeatures: [
-      "1 free bundle credit per match · all 4 styles",
+      "1 free bundle credit per match · any bundle",
       "Just ₹83/month · saves ₹395 vs monthly",
       "Extended match history & reporting",
       "Multi-match management view",
@@ -97,6 +97,37 @@ const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
 
 // Real bundle catalogue — mirrors what the stream dashboard fetches from backend
 const BUNDLE_CATALOGUE = [
+  {
+    id: "bundle-t20-2026",
+    name: "T20 2026 Bundle",
+    price: 49,
+    originalPrice: 99,
+    gradient: "linear-gradient(135deg,#8AC7F2,#207BBE)",
+    accentColor: "#207BBE",
+    desc: "Full-width light score bar with this over, chase and automatic FOUR / SIX / OUT! animations.",
+    overlayCount: 1,
+    overlays: [
+      "T20 2026 Score Bar, full width with this over and chase",
+      "Automatic FOUR, SIX and OUT! animations",
+    ],
+    bannerKeys: ["aero_score_pro"],
+  },
+  {
+    id: "bundle-ipl-2026",
+    name: "IPL 2026 Bundle",
+    price: 49,
+    originalPrice: 99,
+    gradient: "linear-gradient(135deg,#FF0AA5,#2D056D)",
+    accentColor: "#7C3AED",
+    desc: "Broadcast strip with team wings, score hub and automatic FOUR / SIX / OUT! animations.",
+    overlayCount: 1,
+    overlays: [
+      "IPL 2026 Score Bar, team wings and score hub",
+      "Toss, chase or result line under the score",
+      "Automatic FOUR, SIX and OUT! animations",
+    ],
+    bannerKeys: ["aero_score_chevron"],
+  },
   {
     id: "bundle-basic",
     name: "IPL Bundle",
@@ -189,12 +220,10 @@ const BUNDLE_CATALOGUE = [
     gradient: "linear-gradient(135deg,#E0F2FE,#0D9488)",
     accentColor: "#0D9488",
     desc: "Apple-inspired floating islands with pill aesthetics — elegant light-mode design.",
-    overlayCount: 10,
+    overlayCount: 8,
     overlays: [
       "Border-Gavaskar Main Match Banner",
       "Border-Gavaskar Score Stack",
-      "Border-Gavaskar Score Bar (Pro), full width with this over and chase",
-      "Chevron Score Bar, broadcast strip with team wings and toss or chase line",
       "Border-Gavaskar Match Summary",
       "Border-Gavaskar Playing XI — Both Teams",
       "Border-Gavaskar Batting XI (Team 1 & Team 2)",
@@ -203,8 +232,6 @@ const BUNDLE_CATALOGUE = [
     bannerKeys: [
       "aero_main",
       "aero_score",
-      "aero_score_pro",
-      "aero_score_chevron",
       "aero_summary",
       "aero_xi_combined",
       "aero_bat_team1",
@@ -246,8 +273,8 @@ const BUNDLE_OVERLAY_DETAILS: Record<
   material_bowl_team2:    { icon: "ri-group-2-line",      title: "Champions Trophy Bowling XI (Team 2)", desc: "Solid bowling lineup for Team 2.",                previewBg: "#E91E63" },
   aero_main:           { icon: "ri-layout-top-2-line", title: "Border-Gavaskar Match Banner",         desc: "Floating modular stack with tournament pill and team islands.",                    previewBg: "#F3F4F6" },
   aero_score:          { icon: "ri-bar-chart-line",    title: "Border-Gavaskar Score Stack",           desc: "Decoupled modular floating islands.",                                              previewBg: "#FFFFFF" },
-  aero_score_pro:      { icon: "ri-bar-chart-horizontal-line", title: "Border-Gavaskar Score Bar (Pro)", desc: "Full-width broadcast score bar with this over and chase.",                      previewBg: "#EAF0F7" },
-  aero_score_chevron:  { icon: "ri-arrow-left-right-line",     title: "Chevron Score Bar",               desc: "Broadcast strip with team wings, score hub and this over.",                    previewBg: "#2D056D" },
+  aero_score_pro:      { icon: "ri-bar-chart-horizontal-line", title: "T20 2026 Score Bar",              desc: "Full-width score bar with FOUR / SIX / OUT! animations.",                      previewBg: "#EAF0F7" },
+  aero_score_chevron:  { icon: "ri-arrow-left-right-line",     title: "IPL 2026 Score Bar",              desc: "Broadcast strip with team wings and FOUR / SIX / OUT! animations.",            previewBg: "#2D056D" },
   aero_summary:        { icon: "ri-file-list-3-line",  title: "Border-Gavaskar Match Summary",         desc: "Elegant light-mode panels with soft gray backgrounds.",                           previewBg: "#F3F4F6" },
   aero_xi_combined:    { icon: "ri-team-line",         title: "Border-Gavaskar Playing XI",            desc: "Clean floating lineup with role pills.",                                           previewBg: "#FFFFFF" },
   aero_bat_team1:      { icon: "ri-group-line",        title: "Border-Gavaskar Batting XI (Team 1)",   desc: "Light-themed batting card — Team 1.",                                             previewBg: "#E0F2FE" },
@@ -502,7 +529,7 @@ function BundleOverlayListModal({
       onClose={onClose}
       size="2xl"
       title={bundle.name}
-      description={`${cards.length} overlays · ₹${bundle.price}/match · select any to preview`}
+      description={`${cards.length} ${cards.length === 1 ? "overlay" : "overlays"} · ₹${bundle.price}/match · select any to preview`}
       icon={
         <span
           className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl text-lg text-white ring-1 ring-inset ring-black/5"
@@ -699,7 +726,7 @@ function BundleShowcaseCard({
           </span>
         </div>
         <span className="absolute left-2.5 top-2.5 rounded-full bg-black/30 px-2 py-0.5 text-2xs font-medium text-white backdrop-blur-sm">
-          {bundle.overlayCount} overlays
+          {bundle.overlayCount} {bundle.overlayCount === 1 ? "overlay" : "overlays"}
         </span>
         <Badge tone="warning" size="xs" className="absolute right-2.5 top-2.5">
           Launch offer
@@ -1075,7 +1102,7 @@ export default function PricingPage() {
                 id="bundles-heading"
                 icon="ri-layout-top-2-line"
                 label="Overlay Bundles"
-                sub="4 styles, 8 overlays each — ₹49/match · Launch Offer. Buy from your Stream Dashboard."
+                sub="6 bundles, including the new T20 2026 and IPL 2026 score bars — ₹49/match · Launch Offer. Buy from your Stream Dashboard."
               />
 
               {/* How it works */}
