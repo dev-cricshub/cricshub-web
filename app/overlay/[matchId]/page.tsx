@@ -48,6 +48,8 @@ import { MaterialMatchSummaryCard } from "@/app/overlays/bundles/material/Materi
 
 // Aero bundle overlays
 import { AeroScoreOverlay } from "@/app/overlays/bundles/aero/AeroScoreOverlay";
+import { AeroProScoreBar } from "@/app/overlays/bundles/aero/AeroProScoreBar";
+import { ChevronScoreBar } from "@/app/overlays/bundles/aero/ChevronScoreBar";
 import { AeroMainMatchBanner } from "@/app/overlays/bundles/aero/AeroMainMatchBanner";
 import { AeroBattingCard } from "@/app/overlays/bundles/aero/AeroBattingCard";
 import { AeroBowlingCard } from "@/app/overlays/bundles/aero/AeroBowlingCard";
@@ -356,6 +358,8 @@ export default function StreamOverlayPage() {
 
           {/* ── Aero Light bundle ── */}
           {ab === "aero_score" && <AeroScoreOverlay state={liveState} />}
+          {ab === "aero_score_pro" && <AeroProScoreBar state={liveState} />}
+          {ab === "aero_score_chevron" && <ChevronScoreBar state={liveState} />}
           {ab === "aero_main" && (
             <AeroMainMatchBanner info={info} state={liveState} />
           )}

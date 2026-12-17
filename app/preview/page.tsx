@@ -34,6 +34,9 @@ import { AeroBattingCard } from "@/app/overlays/bundles/aero/AeroBattingCard";
 import { AeroBowlingCard } from "@/app/overlays/bundles/aero/AeroBowlingCard";
 import { AeroPlayingXIBothTeamsCard } from "@/app/overlays/bundles/aero/AeroPlayingXIBothTeamsCard";
 import { AeroMatchSummaryCard } from "@/app/overlays/bundles/aero/AeroMatchSummaryCard";
+import { AeroProScoreBar } from "@/app/overlays/bundles/aero/AeroProScoreBar";
+import { ChevronScoreBar } from "@/app/overlays/bundles/aero/ChevronScoreBar";
+import { getBatTeam } from "@/app/overlays/bundles/helpers";
 
 // Free
 import SkeletalScoreOverlay from "@/app/overlays/free/SkeletalScoreOverlay";
@@ -439,7 +442,43 @@ function MediaReelPreview() {
   );
 }
 
-const EVENT_OVERLAY_KEYS = ["tpl-pro-1", "tpl-pro-2"];
+const EVENT_OVERLAY_KEYS = ["tpl-pro-1", "tpl-pro-2", "aero_score_pro", "aero_score_chevron"];
+// Score bars that animate 4 / 6 / wicket from the score itself, so the preview plays a real ball.
+const SCORING_EVENT_KEYS = ["aero_score_pro", "aero_score_chevron"];
+
+/** The mock match after one more ball: runs, balls and the striker's figures move like a live match. */
+function playBall(prev: MatchState, ball: string): MatchState {
+  const s: MatchState = JSON.parse(JSON.stringify(prev));
+  const bat = getBatTeam(s);
+  const sid = s.currentStriker?.playerId;
+  const order = bat.name === s.team1.name ? s.innings1BattingOrder : s.innings2BattingOrder;
+  const strikers = [...bat.playingXI, ...(order ?? [])].filter((p) => p.playerId === sid);
+  bat.ballsPlayed += 1;
+  if (ball === "W") {
+    bat.wickets += 1;
+    for (const p of strikers) {
+      p.ballsFaced += 1;
+      p.wicketDetails = {
+        dismissalType: "CAUGHT",
+        bowlerId: s.currentBowler,
+        catcherId: null,
+        runOutMakerId: null,
+        overNumber: s.completedOvers,
+        ballNumber: 1,
+      };
+    }
+  } else {
+    const r = Number(ball) || 0;
+    bat.score += r;
+    for (const p of strikers) {
+      p.runs += r;
+      p.ballsFaced += 1;
+    }
+  }
+  const over = s.currentOverBalls ?? [];
+  s.currentOverBalls = over.length >= 6 ? [ball] : [...over, ball];
+  return s;
+}
 
 // ── Event trigger buttons — rendered at normal scale outside the canvas ──
 function EventTriggerBar({ onFire }: { onFire: (ball: string) => void }) {
@@ -529,6 +568,10 @@ function OverlayCanvas({ overlayKey }: { overlayKey: string }) {
   }, []);
 
   function fireEvent(ball: string) {
+    if (SCORING_EVENT_KEYS.includes(overlayKey)) {
+      setMockState((prev) => playBall(prev, ball));
+      return;
+    }
     overCounter.current += 1;
     setMockState({
       ...MOCK_STATE,
@@ -614,6 +657,10 @@ function OverlayCanvas({ overlayKey }: { overlayKey: string }) {
         return <AeroPlayingXIBothTeamsCard state={s} />;
       case "aero_summary":
         return <AeroMatchSummaryCard state={s} />;
+      case "aero_score_pro":
+        return <AeroProScoreBar state={s} />;
+      case "aero_score_chevron":
+        return <ChevronScoreBar state={s} />;
 
       // Free
       case "tpl-skeletal":

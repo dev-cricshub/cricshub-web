@@ -166,6 +166,8 @@ export type BannerType =
   | "material_bowl_team2"
   | "aero_main"
   | "aero_score"
+  | "aero_score_pro"
+  | "aero_score_chevron"
   | "aero_summary"
   | "aero_xi_combined"
   | "aero_bat_team1"
@@ -1103,6 +1105,18 @@ const BUNDLE_OVERLAY_DETAILS: Record<
     desc: "Decoupled modular floating islands.",
     previewBg: "#FFFFFF",
   },
+  aero_score_pro: {
+    icon: "ri-bar-chart-horizontal-line",
+    title: "Aero Score Bar (Pro)",
+    desc: "Full-width broadcast score bar with this over and chase.",
+    previewBg: "#EAF0F7",
+  },
+  aero_score_chevron: {
+    icon: "ri-arrow-left-right-line",
+    title: "Chevron Score Bar",
+    desc: "Broadcast strip with team wings, score hub, toss or chase line and this over.",
+    previewBg: "#2D056D",
+  },
   aero_summary: {
     icon: "ri-file-list-3-line",
     title: "Aero Match Summary",
@@ -1944,6 +1958,20 @@ export default function StreamDashboard() {
       desc: "Floating score islands.",
       key: "aero_score",
       previewBg: "#FFFFFF",
+    },
+    {
+      icon: "ri-bar-chart-horizontal-line",
+      title: "Aero Score Bar (Pro)",
+      desc: "Full-width broadcast score bar.",
+      key: "aero_score_pro",
+      previewBg: "#EAF0F7",
+    },
+    {
+      icon: "ri-arrow-left-right-line",
+      title: "Chevron Score Bar",
+      desc: "Broadcast strip with team wings.",
+      key: "aero_score_chevron",
+      previewBg: "#2D056D",
     },
     {
       icon: "ri-file-list-3-line",
