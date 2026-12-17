@@ -346,7 +346,7 @@ export function AeroBattingCard({
                     </span>
                   )}
                 </div>
-                {hasBat || isAtCrease ? (
+                {hasBat || isAtCrease || isOut ? (
                   <>
                     <div
                       style={{

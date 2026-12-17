@@ -342,7 +342,7 @@ export function BroadcastBattingCard({
                       </span>
                     )}
                   </div>
-                  {hasBat || isAtCrease ? (
+                  {hasBat || isAtCrease || isOut ? (
                     <>
                       <div
                         style={{

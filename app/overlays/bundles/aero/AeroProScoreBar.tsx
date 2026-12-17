@@ -341,7 +341,10 @@ function detectBurst(
           line: `${out.runs} (${out.ballsFaced})`,
           detail: [
             dismissalText(out),
-            bowler && !dismissalText(out).includes(bowler)
+            // Not for dismissals that have nothing to do with the bowler (retired out, obstructing, ...).
+            bowler &&
+            !dismissalText(out).includes(bowler) &&
+            !/retired|obstruct|twice/i.test(out.wicketDetails?.dismissalType ?? "")
               ? `Bowler ${bowler}`
               : "",
           ]

@@ -317,7 +317,7 @@ export function BattingCard({
                 >
                   {isOut ? dismissalText(p) : isNotOut ? "NOT OUT" : ""}
                 </div>
-                {hasBat || isAtCrease ? (
+                {hasBat || isAtCrease || isOut ? (
                   <>
                     <div style={{ width: 56, textAlign: "right", fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 900, fontSize: 18, color: C.blue, flexShrink: 0 }}>
                       {p.runs ?? 0}

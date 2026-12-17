@@ -57,15 +57,43 @@ export const fmtSR = (v: number) => (v > 0 ? v.toFixed(1) : "—");
 export const fmtEcon = (v: number) => (v > 0 ? v.toFixed(2) : "—");
 export const fmtOv = (v: number) => (v > 0 ? v.toFixed(1) : "0.0");
 
+/** Scorecard notation for how a batter got out: "c Rahul b Bumrah", "st b Kuldeep", "run out (Mankad)", ... */
 export function dismissalText(p: PlayerStats): string {
   const d = p.wicketDetails;
-  if (!d) return "";
-  if (d.dismissalType === "Bowled") return `b ${d.bowlerId?.name ?? ""}`;
-  if (d.dismissalType === "Caught")
-    return `c ${d.catcherId?.name ?? ""} b ${d.bowlerId?.name ?? ""}`;
-  if (d.dismissalType === "LBW") return `lbw b ${d.bowlerId?.name ?? ""}`;
-  if (d.dismissalType === "Run Out") return `run out`;
-  return d.dismissalType;
+  if (!d?.dismissalType) return "";
+  const bowler = d.bowlerId?.name ?? "";
+  const b = bowler ? ` b ${bowler}` : "";
+  const key = d.dismissalType.toLowerCase().replace(/[^a-z]/g, "");
+  switch (key) {
+    case "bowled":
+      return `b ${bowler}`.trim();
+    case "caught":
+    case "catch":
+    case "caughtandbowled":
+      return d.catcherId?.playerId && d.catcherId.playerId === d.bowlerId?.playerId
+        ? `c & b ${bowler}`.trim()
+        : `c ${d.catcherId?.name ?? ""}${b}`.replace(/\s+/g, " ").trim();
+    case "lbw":
+      return `lbw${b}`;
+    case "stump":
+    case "stumped":
+      return `st${b}`;
+    case "hitwicket":
+      return `hit wicket${b}`;
+    case "runout":
+      return d.runOutMakerId?.name ? `run out (${d.runOutMakerId.name})` : "run out";
+    case "mankad":
+      return bowler ? `run out (Mankad, ${bowler})` : "run out (Mankad)";
+    case "retiredout":
+      return "retired out";
+    case "obstructingthefield":
+    case "obstructing":
+      return "obstructing the field";
+    case "hittheballtwice":
+      return "hit the ball twice";
+    default:
+      return d.dismissalType;
+  }
 }
 
 export const ROLE_META: Record<string, { label: string; color: string; bg: string }> = {

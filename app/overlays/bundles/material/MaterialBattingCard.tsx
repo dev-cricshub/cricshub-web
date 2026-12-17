@@ -338,7 +338,7 @@ export function MaterialBattingCard({
                 >
                   {isOut ? dismissalText(p) : isNotOut ? "NOT OUT" : ""}
                 </div>
-                {hasBat || isAtCrease ? (
+                {hasBat || isAtCrease || isOut ? (
                   <>
                     <div
                       style={{
