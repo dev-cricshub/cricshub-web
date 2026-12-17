@@ -234,7 +234,7 @@ export function BroadcastPlayingXIBothTeamsCard({
               <span
                 style={{ color: B.gold, textShadow: `0 0 10px ${B.gold}80` }}
               >
-                {state.winner} WON{state.winBy ? ` — ${state.winBy}` : ""}
+                {state.winner} WON{state.winBy ? ` BY ${state.winBy.replace(/^(won\s+)?by\s+/i, "").toUpperCase()}` : ""}
               </span>
             ) : tossSet ? (
               `TOSS: ${state.tossWinner} WON — CHOSE TO ${state.choice}`

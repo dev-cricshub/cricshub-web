@@ -1,4 +1,4 @@
-import { MatchState } from "../types";
+import { MatchState, lastOverBalls } from "../types";
 import { getBatTeam, getBowlTeam, fmtOv } from "../helpers";
 import { B, broadcastBallStyle } from "./theme";
 import { BroadcastTeamBadge } from "./TeamBadge";
@@ -28,13 +28,7 @@ export function BroadcastScoreOverlay({ state }: { state: MatchState }) {
   const inning = state.firstInnings ? "1st Inn" : "2nd Inn";
 
   const displayBalls: string[] =
-    state.currentOverBalls?.length > 0
-      ? state.currentOverBalls
-      : ((state.firstInnings ? state.innings1Overs : state.innings2Overs)
-          ?.slice(-1)?.[0]
-          ?.map(
-            (b: any) => b.shortBallOutcome ?? b.getShortBallOutcome?.() ?? "",
-          ) ?? []);
+    lastOverBalls(state);
 
   const striker = state.currentStriker;
   const nonStriker = state.currentNonStriker;

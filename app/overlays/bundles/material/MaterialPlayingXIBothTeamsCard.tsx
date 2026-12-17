@@ -244,7 +244,7 @@ export function MaterialPlayingXIBothTeamsCard({
             }}
           >
             {state.matchComplete && state.winner
-              ? `${state.winner} won${state.winBy ? ` — ${state.winBy}` : ""}`
+              ? `${state.winner} won${state.winBy ? ` by ${state.winBy.replace(/^(won\s+)?by\s+/i, "")}` : ""}`
               : tossSet
                 ? `Toss: ${state.tossWinner} won — elected to ${state.choice}`
                 : "Toss Pending"}

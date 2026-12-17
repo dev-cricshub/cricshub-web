@@ -1,4 +1,4 @@
-import { MatchState } from "../types";
+import { MatchState, lastOverBalls } from "../types";
 import { getBatTeam, getBowlTeam, fmtOv } from "../helpers";
 import { C, ballStyle } from "./theme";
 import { TeamBadge } from "./TeamBadge";
@@ -13,13 +13,7 @@ export function ScoreOverlay({ state }: { state: MatchState }) {
   const rrr = ballsLeft > 0 ? ((runsNeeded / ballsLeft) * 6).toFixed(2) : "—";
   const inning = state.firstInnings ? "1ST INN" : "2ND INN";
   const displayBalls =
-    state.currentOverBalls?.length > 0
-      ? state.currentOverBalls
-      : ((state.firstInnings ? state.innings1Overs : state.innings2Overs)
-          ?.slice(-1)?.[0]
-          ?.map(
-            (b: any) => b.shortBallOutcome ?? b.getShortBallOutcome?.() ?? "",
-          ) ?? []);
+    lastOverBalls(state);
 
   const isBatTeam1 = bat.name === state.team1.name;
   const batOrder = isBatTeam1 ? state.innings1BattingOrder : state.innings2BattingOrder;

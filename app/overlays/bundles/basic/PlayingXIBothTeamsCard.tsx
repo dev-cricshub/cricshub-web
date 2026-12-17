@@ -128,7 +128,7 @@ export function PlayingXIBothTeamsCard({ state }: { state: MatchState }) {
         >
           <span style={{ color: C.w55, fontSize: "clamp(13px, 1.3vw, 18px)", fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 600, letterSpacing: 1 }}>
             {state.matchComplete && state.winner
-              ? `${state.winner} won${state.winBy ? ` — ${state.winBy}` : ""}`
+              ? `${state.winner} won${state.winBy ? ` by ${state.winBy.replace(/^(won\s+)?by\s+/i, "")}` : ""}`
               : tossSet
                 ? `Toss: ${state.tossWinner} won — elected to ${state.choice}`
                 : "Toss Pending"}

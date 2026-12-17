@@ -7,7 +7,7 @@
  * with the same 4 / 6 / wicket moments as the Aero Pro bar.
  */
 import { Montserrat } from "next/font/google";
-import { MatchState, PlayerStats } from "../types";
+import { MatchState, PlayerStats, lastOverBalls } from "../types";
 import { getBatTeam, getBowlTeam } from "../helpers";
 import { ACCENT, AERO_PRO_CSS, BurstCard, ballKind, teamBalls, useBallBurst } from "./AeroProScoreBar";
 
@@ -46,6 +46,22 @@ const CHEVRON_ACCENT: typeof ACCENT = {
 function shortCode(name: string) {
   const first = (name || "").trim().split(/\s+/)[0] || "—";
   return first.slice(0, 3).toUpperCase();
+}
+
+/** Initials, for when both first words give the same code: "Test Titans" → "TT", "Test Strikers" → "TS". */
+function initials(name: string) {
+  const words = (name || "").trim().split(/\s+/).filter(Boolean);
+  return words.length > 1 ? words.map((w) => w[0]).join("").slice(0, 3).toUpperCase() : shortCode(name);
+}
+
+/** Codes for the two sides that never read "TES v TES". */
+function teamCodes(a: string, b: string): [string, string] {
+  const ca = shortCode(a);
+  const cb = shortCode(b);
+  if (ca !== cb) return [ca, cb];
+  const ia = initials(a);
+  const ib = initials(b);
+  return ia !== ib ? [ia, ib] : [(a || "").trim().slice(0, 3).toUpperCase(), (b || "").trim().slice(-3).toUpperCase()];
 }
 
 /** 48 balls of 15 → "8(15)", 51 → "8.3(15)". */
@@ -205,7 +221,9 @@ export function ChevronScoreBar({ state }: { state: MatchState }) {
   // Line under the score: toss in the first innings, the chase in the second, result at the end.
   let info = "";
   if (state.matchComplete && state.winner) {
-    info = `${state.winner} won${state.winBy ? ` by ${state.winBy.replace(/^by\s+/i, "")}` : ""}`;
+    info = `${state.winner} won${state.winBy ? ` by ${state.winBy.replace(/^(won\s+)?by\s+/i, "")}` : ""}`;
+  } else if (state.superOverPending) {
+    info = "Match tied · super over next";
   } else if (!state.firstInnings) {
     const need = Math.max(0, bowl.score + 1 - bat.score);
     const left = Math.max(0, (state.totalOvers || 0) * 6 - balls);
@@ -216,11 +234,7 @@ export function ChevronScoreBar({ state }: { state: MatchState }) {
   }
 
   const overBalls: string[] =
-    state.currentOverBalls?.length > 0
-      ? state.currentOverBalls
-      : ((state.firstInnings ? state.innings1Overs : state.innings2Overs)
-          ?.slice(-1)?.[0]
-          ?.map((b) => b.shortBallOutcome ?? "") ?? []);
+    lastOverBalls(state);
   // Wides and no-balls can stretch an over: keep the latest 8 so the row fits.
   const shown = overBalls.slice(-8);
 
@@ -329,11 +343,11 @@ export function ChevronScoreBar({ state }: { state: MatchState }) {
             }}
           >
             <span style={{ fontSize: 23, fontWeight: 800 }}>
-              {shortCode(bowl.name)}
+              {teamCodes(bowl.name, bat.name)[0]}
             </span>
             <span style={{ fontSize: 14, fontWeight: 700 }}>v</span>
             <span style={{ fontSize: 38, fontWeight: 700 }}>
-              {shortCode(bat.name)}
+              {teamCodes(bowl.name, bat.name)[1]}
             </span>
           </div>
 

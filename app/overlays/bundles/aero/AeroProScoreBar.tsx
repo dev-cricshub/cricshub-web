@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Barlow_Condensed, Commissioner } from "next/font/google";
-import { MatchState, PlayerStats, TeamDetails } from "../types";
+import { MatchState, PlayerStats, TeamDetails, lastOverBalls } from "../types";
 import { dismissalText, getBatTeam, getBowlTeam } from "../helpers";
 
 const num = Barlow_Condensed({
@@ -58,6 +58,7 @@ export function ballKind(b: string): BallKind {
   const v = (b || "").trim();
   if (/^w$/i.test(v) || /^w[^d]/i.test(v) || /wkt|out/i.test(v))
     return "wicket";
+  if (/w$/i.test(v)) return "wicket"; // "1W" (run out after a run), "B1+W", "NB+W"
   if (/^(wd|nb|lb|b)/i.test(v)) return "extra";
   if (v === "6") return "six";
   if (v === "4") return "four";
@@ -298,12 +299,8 @@ function battersOf(s: MatchState) {
 }
 
 function lastBallOf(s: MatchState): string {
-  const cur = s.currentOverBalls ?? [];
-  if (cur.length) return cur[cur.length - 1];
-  const over = (s.firstInnings ? s.innings1Overs : s.innings2Overs)?.slice(
-    -1,
-  )?.[0];
-  return over?.length ? (over[over.length - 1]?.shortBallOutcome ?? "") : "";
+  const balls = lastOverBalls(s);
+  return balls.length ? balls[balls.length - 1] : "";
 }
 
 function detectBurst(
@@ -358,8 +355,16 @@ function detectBurst(
         };
   }
 
-  const kind: BurstKind | null =
+  let kind: BurstKind | null =
     last === "6" ? "six" : last === "4" ? "four" : null;
+  // A boundary hit off a no-ball ("NB4" / "NB6") still counts; byes and leg byes never do.
+  if (!kind && /^nb/i.test(last)) {
+    for (const [id, p] of after) {
+      const hit = p.runs - (before.get(id)?.runs ?? 0);
+      if (hit === 6) kind = "six";
+      else if (hit === 4) kind = "four";
+    }
+  }
   if (!kind) return null;
   const runs = kind === "six" ? 6 : 4;
   let hitter: PlayerStats | undefined;
@@ -719,11 +724,7 @@ export function AeroProScoreBar({ state }: { state: MatchState }) {
   const bowler = find(bowlOrder, bowl.playingXI, state.currentBowler?.playerId);
 
   const overBalls: string[] =
-    state.currentOverBalls?.length > 0
-      ? state.currentOverBalls
-      : ((state.firstInnings ? state.innings1Overs : state.innings2Overs)
-          ?.slice(-1)?.[0]
-          ?.map((b) => b.shortBallOutcome ?? "") ?? []);
+    lastOverBalls(state);
   // Wides and no-balls can stretch an over: keep the latest 8 so the row never overflows.
   const shown = overBalls.slice(-8);
   const small = shown.length > 6;
@@ -938,7 +939,19 @@ export function AeroProScoreBar({ state }: { state: MatchState }) {
                   OV
                 </span>
               </div>
-              {chasing && !state.matchComplete ? (
+              {state.superOverPending ? (
+                <div
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 700,
+                    letterSpacing: "0.08em",
+                    color: C.sky,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  MATCH TIED
+                </div>
+              ) : chasing && !state.matchComplete ? (
                 <div
                   style={{
                     fontSize: 12,

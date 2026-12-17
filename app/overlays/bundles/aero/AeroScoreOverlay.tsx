@@ -1,4 +1,4 @@
-import { MatchState } from "../types";
+import { MatchState, lastOverBalls } from "../types";
 import { getBatTeam, getBowlTeam, fmtOv } from "../helpers";
 import { A, aeroBallStyle } from "./theme";
 import { AeroTeamBadge } from "./TeamBadge";
@@ -17,13 +17,7 @@ export function AeroScoreOverlay({ state }: { state: MatchState }) {
   const inning = state.firstInnings ? "1ST INN" : "2ND INN";
 
   const displayBalls =
-    state.currentOverBalls?.length > 0
-      ? state.currentOverBalls
-      : ((state.firstInnings ? state.innings1Overs : state.innings2Overs)
-          ?.slice(-1)?.[0]
-          ?.map(
-            (b: any) => b.shortBallOutcome ?? b.getShortBallOutcome?.() ?? "",
-          ) ?? []);
+    lastOverBalls(state);
 
   const isBatTeam1 = bat.name === state.team1.name;
   const batOrder = isBatTeam1

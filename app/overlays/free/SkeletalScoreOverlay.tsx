@@ -147,7 +147,7 @@ export default function SkeletalScoreOverlay({ state }: { state: MatchState }) {
             {state.winner}
           </span>
           <span style={{ color: "#cbd5e1", fontSize: 17, textShadow: SHADOW }}>
-            won{state.winBy ? ` by ${state.winBy}` : ""}
+            won{state.winBy ? ` by ${state.winBy.replace(/^(won\s+)?by\s+/i, "")}` : ""}
           </span>
         </div>
 

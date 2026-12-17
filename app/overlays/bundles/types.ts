@@ -64,6 +64,8 @@ export interface MatchState {
   completedOvers: number;
   totalOvers: number;
   matchComplete: boolean;
+  /** Scores level at the end: waiting for the scorer to start a super over (or call it drawn). */
+  superOverPending?: boolean;
   winner: string | null;
   winBy: string | null;
   battingFirst: TeamDetails | null;
@@ -76,8 +78,43 @@ export interface MatchState {
   innings2BattingOrder?: PlayerStats[];
   team1BowlingOrder?: PlayerStats[];
   team2BowlingOrder?: PlayerStats[];
-  innings1Overs?: { shortBallOutcome: string }[][];
-  innings2Overs?: { shortBallOutcome: string }[][];
+  innings1Overs?: OverBall[][];
+  innings2Overs?: OverBall[][];
+}
+
+/** One delivery in a completed over, as the match state sends it (no label of its own). */
+export interface OverBall {
+  shortBallOutcome?: string;
+  runs?: number;
+  wide?: boolean;
+  noBall?: boolean;
+  bye?: boolean;
+  legBye?: boolean;
+  wicket?: boolean;
+}
+
+/** The backend's short label for a ball: "4", "W", "1W", "WD", "WD1", "NB4", "B2", "LB1", "B1+W". */
+export function ballLabel(b?: OverBall | null): string {
+  if (!b) return "";
+  if (b.shortBallOutcome) return b.shortBallOutcome;
+  const r = b.runs ?? 0;
+  const w = b.wicket ? "+W" : "";
+  if (b.wide) return `WD${r > 0 ? r : ""}${w}`;
+  if (b.noBall) return `NB${r > 0 ? r : ""}${w}`;
+  if (b.bye) return `B${r}${w}`;
+  if (b.legBye) return `LB${r}${w}`;
+  if (b.wicket) return r > 0 ? `${r}W` : "W";
+  return String(r);
+}
+
+/**
+ * Balls of the over in progress, or of the over just finished: between overs (and once the innings or match
+ * ends) currentOverBalls is empty, so the last over is rebuilt from the innings history.
+ */
+export function lastOverBalls(s: Pick<MatchState, "currentOverBalls" | "firstInnings" | "innings1Overs" | "innings2Overs">): string[] {
+  if (s.currentOverBalls?.length) return s.currentOverBalls;
+  const over = (s.firstInnings ? s.innings1Overs : s.innings2Overs)?.slice(-1)?.[0];
+  return over?.map(ballLabel) ?? [];
 }
 
 export interface MatchInfo {
