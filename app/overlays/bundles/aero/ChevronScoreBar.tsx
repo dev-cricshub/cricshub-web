@@ -9,7 +9,7 @@
 import { TARGET_TAB_H, TargetTab, isChase } from "../TargetTab";
 import { Montserrat } from "next/font/google";
 import { MatchState, PlayerStats, lastOverBalls } from "../types";
-import { getBatTeam, getBowlTeam, teamBalls } from "../helpers";
+import { getBatTeam, getBowlTeam, oversText, teamBalls, teamCodes } from "../helpers";
 import { ACCENT, AERO_PRO_CSS, BurstCard, ballKind, useBallBurst } from "./AeroProScoreBar";
 
 const font = Montserrat({
@@ -42,35 +42,6 @@ const CHEVRON_ACCENT: typeof ACCENT = {
   six: { main: C.sky, light: "#9BE6FF", glow: "rgba(6,191,255,0.65)" },
   wicket: { main: C.red, light: "#FF8A8A", glow: "rgba(253,0,0,0.55)" },
 };
-
-/** "NASU XI" → "NAS", "OM SAI BABA" → "OM". */
-function shortCode(name: string) {
-  const first = (name || "").trim().split(/\s+/)[0] || "—";
-  return first.slice(0, 3).toUpperCase();
-}
-
-/** Initials, for when both first words give the same code: "Test Titans" → "TT", "Test Strikers" → "TS". */
-function initials(name: string) {
-  const words = (name || "").trim().split(/\s+/).filter(Boolean);
-  return words.length > 1 ? words.map((w) => w[0]).join("").slice(0, 3).toUpperCase() : shortCode(name);
-}
-
-/** Codes for the two sides that never read "TES v TES". */
-function teamCodes(a: string, b: string): [string, string] {
-  const ca = shortCode(a);
-  const cb = shortCode(b);
-  if (ca !== cb) return [ca, cb];
-  const ia = initials(a);
-  const ib = initials(b);
-  return ia !== ib ? [ia, ib] : [(a || "").trim().slice(0, 3).toUpperCase(), (b || "").trim().slice(-3).toUpperCase()];
-}
-
-/** 48 balls of 15 → "8(15)", 51 → "8.3(15)". */
-function oversText(balls: number, total: number) {
-  const o = Math.floor(balls / 6);
-  const b = balls % 6;
-  return `${b ? `${o}.${b}` : o}${total ? `(${total})` : ""}`;
-}
 
 /** Saw-tooth of three purple triangles, pointing right (or left). */
 function Teeth({ x, dir }: { x: number; dir: "right" | "left" }) {

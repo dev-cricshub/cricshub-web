@@ -36,6 +36,12 @@ import { AeroPlayingXIBothTeamsCard } from "@/app/overlays/bundles/aero/AeroPlay
 import { AeroMatchSummaryCard } from "@/app/overlays/bundles/aero/AeroMatchSummaryCard";
 import { AeroProScoreBar } from "@/app/overlays/bundles/aero/AeroProScoreBar";
 import { ChevronScoreBar } from "@/app/overlays/bundles/aero/ChevronScoreBar";
+
+// World T20 bundle
+import { WorldScoreBar } from "@/app/overlays/bundles/world/WorldScoreBar";
+import { Ipl3dOverlay } from "@/app/overlays/bundles/ipl3d/Ipl3dOverlay";
+import { WorldLiteScoreBar } from "@/app/overlays/bundles/world/WorldLiteScoreBar";
+import { WorldBattingCard, WorldBowlingCard, WorldLineupsCard, WorldMatchBanner, WorldSummaryCard } from "@/app/overlays/bundles/world/WorldCards";
 import { getBatTeam } from "@/app/overlays/bundles/helpers";
 
 // Free
@@ -66,6 +72,7 @@ import type {
   PlayerStats,
   MatchState,
   MatchInfo,
+  OverBall,
 } from "@/app/overlays/bundles/types";
 
 // ═══════════════════════════════════════════════════════════
@@ -120,7 +127,7 @@ const MI_XI: PlayerStats[] = [
   mkPlayer("p2", "I. Kishan", "WK", 8, 12, 0, 0, "bowled", 0, 0, 0),
   mkPlayer("p3", "S. Yadav", "BAT", 45, 28, 3, 4, null, 0, 0, 0),
   mkPlayer("p4", "T. Tilak", "BAT", 22, 17, 2, 1, "caught", 0, 0, 0),
-  mkPlayer("p5", "T. Stubbs", "BAT", 31, 22, 2, 2, null, 0, 0, 0),
+  mkPlayer("p5", "T. Stubbs", "BAT", 31, 22, 2, 2, "caught", 0, 0, 0),
   mkPlayer("p6", "H. Pandya", "AR", 12, 9, 1, 0, "run out", 0, 0, 0),
   mkPlayer("p7", "M. Pollard", "AR", 7, 6, 0, 0, null, 0, 0, 0),
   mkPlayer("p8", "K. Kartikeya", "BWL", 0, 0, 0, 0, null, 4, 28, 1),
@@ -136,9 +143,9 @@ const RCB_XI: PlayerStats[] = [
   mkPlayer("p14", "G. Maxwell", "AR", 23, 18, 2, 1, null, 0, 0, 0), // non-striker
   mkPlayer("p15", "M. Kerr", "BAT", 14, 12, 1, 0, "lbw", 0, 0, 0),
   mkPlayer("p16", "D. Karthik", "WK", 21, 14, 1, 1, "stumped", 0, 0, 0),
-  mkPlayer("p17", "S. Rajendran", "AR", 5, 4, 0, 0, null, 0, 0, 0),
+  mkPlayer("p17", "S. Rajendran", "AR", 5, 4, 0, 0, "bowled", 0, 0, 0),
   mkPlayer("p18", "W. Hasaranga", "AR", 0, 0, 0, 0, null, 3, 22, 1),
-  mkPlayer("p19", "J. Bumrah_rcb", "BWL", 0, 0, 0, 0, null, 3.4, 34, 2), // current bowler
+  mkPlayer("p19", "J. Hazlewood", "BWL", 0, 0, 0, 0, null, 3.4, 34, 2), // current bowler
   mkPlayer("p20", "H. Tyagi", "BWL", 0, 0, 0, 0, null, 4, 41, 0),
   mkPlayer("p21", "A. Harshal", "BWL", 0, 0, 0, 0, null, 4, 36, 1),
   mkPlayer("p22", "K. Ahmed", "BWL", 0, 0, 0, 0, null, 2, 18, 0),
@@ -168,6 +175,41 @@ const RCB_TEAM = {
   extras: { wide: 4, noBall: 1, bye: 0, legBye: 1, penalty: 0 },
 };
 
+// Who took the wickets above.
+[MI_XI, RCB_XI].forEach((xi, i) => {
+  const field = [RCB_XI, MI_XI][i].map(({ playerId, name }) => ({ playerId, name }));
+  xi.filter((p) => p.wicketDetails).forEach((p, n) => {
+    p.wicketDetails!.bowlerId = field[7 + (n % 4)];
+    p.wicketDetails!.catcherId = field[n + 2];
+    if (p.wicketDetails!.dismissalType === "run out") p.wicketDetails!.runOutMakerId = field[n];
+  });
+});
+
+// Every ball of an innings, made up to fit the scorecard above: for dots, partnerships and fall of wickets.
+function mockBalls(order: string[], out: string[], bowlers: string[], falls: number[], legal: number, runs: number): OverBall[] {
+  const pattern = [1, 0, 4, 1, 0, 2, 1, 1, 0, 6, 1, 0];
+  const scores = Array.from({ length: legal }, (_, i) => (falls.includes(i) ? 0 : pattern[(i * 7) % pattern.length]));
+  let gap = runs - scores.reduce((a, b) => a + b, 0);
+  for (let i = 0; gap !== 0 && i < legal * 3; i++) {
+    const at = (i * 5) % legal;
+    if (falls.includes(at)) continue;
+    if (gap > 0 && scores[at] < 2) { scores[at]++; gap--; }
+    if (gap < 0 && scores[at] === 1) { scores[at]--; gap++; }
+  }
+  const pair = [order[0], order[1]];
+  let next = 2;
+  let down = 0;
+  return scores.map((r, i) => {
+    const ball: OverBall = { runs: r, wicket: falls.includes(i), wicketType: falls.includes(i) ? "Caught" : null, previousStrikerId: pair[0], previousBowlerId: bowlers[Math.floor(i / 6) % bowlers.length], outerId: falls.includes(i) ? out[down++] : null };
+    if (ball.wicket) pair[pair.indexOf(ball.outerId!)] = order[next++];
+    else if (r % 2) pair.reverse();
+    return ball;
+  });
+}
+const overs = (balls: OverBall[]) => Array.from({ length: Math.ceil(balls.length / 6) }, (_, i) => balls.slice(i * 6, i * 6 + 6));
+const MI_BALLS = mockBalls(["p2", "p1", "p4", "p3", "p6", "p5", "p7"], ["p2", "p4", "p1", "p6", "p5"], ["p18", "p19", "p20", "p21"], [14, 70, 88, 97, 110], 120, 187);
+const RCB_BALLS = mockBalls(["p12", "p13", "p15", "p16", "p17", "p14"], ["p12", "p15", "p16", "p17"], ["p9", "p10", "p11", "p8"], [15, 34, 58, 71], 100, 148);
+
 const MOCK_STATE: MatchState = {
   matchId: "preview",
   team1: MI_TEAM,
@@ -188,6 +230,9 @@ const MOCK_STATE: MatchState = {
   currentOverBalls: ["1", "4", "0", "6", "W"],
   innings1BattingOrder: MI_XI,
   innings2BattingOrder: RCB_XI,
+  innings1Overs: overs(MI_BALLS),
+  innings2Overs: overs(RCB_BALLS.slice(0, 96)),
+  currentOver: RCB_BALLS.slice(96),
   team1BowlingOrder: RCB_XI,
   team2BowlingOrder: MI_XI,
 };
@@ -442,9 +487,9 @@ function MediaReelPreview() {
   );
 }
 
-const EVENT_OVERLAY_KEYS = ["tpl-pro-1", "tpl-pro-2", "aero_score_pro", "aero_score_chevron"];
+const EVENT_OVERLAY_KEYS = ["tpl-pro-1", "tpl-pro-2", "aero_score_pro", "aero_score_chevron", "wt20_score_pro", "wt20_score_lite", "ipl3d_score", "ipl3d_players", "ipl3d_mini_bat", "ipl3d_mini_bowl"];
 // Score bars that animate 4 / 6 / wicket from the score itself, so the preview plays a real ball.
-const SCORING_EVENT_KEYS = ["aero_score_pro", "aero_score_chevron"];
+const SCORING_EVENT_KEYS = ["aero_score_pro", "aero_score_chevron", "wt20_score_pro", "wt20_score_lite", "ipl3d_score", "ipl3d_players", "ipl3d_mini_bat", "ipl3d_mini_bowl"];
 
 /** The mock match after one more ball: runs, balls and the striker's figures move like a live match. */
 function playBall(prev: MatchState, ball: string): MatchState {
@@ -639,6 +684,45 @@ function OverlayCanvas({ overlayKey }: { overlayKey: string }) {
         return <MaterialPlayingXIBothTeamsCard state={s} />;
       case "material_summary":
         return <MaterialMatchSummaryCard state={s} />;
+
+      // IPL 3D
+      case "ipl3d_score":
+      case "ipl3d_players":
+      case "ipl3d_mini_bat":
+      case "ipl3d_mini_bowl":
+      case "ipl3d_need":
+      case "ipl3d_wicket":
+      case "ipl3d_striker":
+      case "ipl3d_nonstriker":
+      case "ipl3d_bowler":
+      case "ipl3d_partnership":
+      case "ipl3d_bat_team1":
+      case "ipl3d_bat_team2":
+      case "ipl3d_bowl_team1":
+      case "ipl3d_bowl_team2":
+      case "ipl3d_summary":
+      case "ipl3d_xi_combined":
+        return <Ipl3dOverlay banner={overlayKey} state={s} info={info} />;
+
+      // World T20
+      case "wt20_score_pro":
+        return <WorldScoreBar state={s} />;
+      case "wt20_score_lite":
+        return <WorldLiteScoreBar state={s} />;
+      case "wt20_bat_team1":
+        return <WorldBattingCard team={s.team1} state={s} info={info} />;
+      case "wt20_bat_team2":
+        return <WorldBattingCard team={s.team2} state={s} info={info} />;
+      case "wt20_main":
+        return <WorldMatchBanner state={s} info={info} />;
+      case "wt20_bowl_team1":
+        return <WorldBowlingCard team={s.team1} state={s} info={info} />;
+      case "wt20_bowl_team2":
+        return <WorldBowlingCard team={s.team2} state={s} info={info} />;
+      case "wt20_summary":
+        return <WorldSummaryCard state={s} info={info} />;
+      case "wt20_xi_combined":
+        return <WorldLineupsCard state={s} info={info} />;
 
       // Aero
       case "aero_score":

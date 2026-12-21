@@ -168,6 +168,31 @@ export type BannerType =
   | "aero_score"
   | "aero_score_pro"
   | "aero_score_chevron"
+  | "ipl3d_score"
+  | "ipl3d_players"
+  | "ipl3d_mini_bat"
+  | "ipl3d_mini_bowl"
+  | "ipl3d_need"
+  | "ipl3d_wicket"
+  | "ipl3d_striker"
+  | "ipl3d_nonstriker"
+  | "ipl3d_bowler"
+  | "ipl3d_partnership"
+  | "ipl3d_bat_team1"
+  | "ipl3d_bat_team2"
+  | "ipl3d_bowl_team1"
+  | "ipl3d_bowl_team2"
+  | "ipl3d_summary"
+  | "ipl3d_xi_combined"
+  | "wt20_score_pro"
+  | "wt20_score_lite"
+  | "wt20_bat_team1"
+  | "wt20_bat_team2"
+  | "wt20_bowl_team1"
+  | "wt20_bowl_team2"
+  | "wt20_main"
+  | "wt20_summary"
+  | "wt20_xi_combined"
   | "aero_summary"
   | "aero_xi_combined"
   | "aero_bat_team1"
@@ -1105,6 +1130,156 @@ const BUNDLE_OVERLAY_DETAILS: Record<
     desc: "Decoupled modular floating islands.",
     previewBg: "#FFFFFF",
   },
+  ipl3d_score: {
+    icon: "ri-flashlight-line",
+    title: "IPL 3D Score Bar",
+    desc: "Full-width bar with flipping facts, runs to win and FOUR / SIX / WICKET takeover.",
+    previewBg: "#0088C4",
+  },
+  ipl3d_players: {
+    icon: "ri-user-star-line",
+    title: "IPL 3D Bar + Player Cards",
+    desc: "Score bar with striker, non-striker and bowler cards taking turns.",
+    previewBg: "#0088C4",
+  },
+  ipl3d_mini_bat: {
+    icon: "ri-layout-left-line",
+    title: "IPL 3D Bar + Batting Card",
+    desc: "Score bar with a small tilted batting card on the left.",
+    previewBg: "#0088C4",
+  },
+  ipl3d_mini_bowl: {
+    icon: "ri-layout-right-line",
+    title: "IPL 3D Bar + Bowling Card",
+    desc: "Score bar with a small tilted bowling card on the right.",
+    previewBg: "#D6B60F",
+  },
+  ipl3d_need: {
+    icon: "ri-focus-3-line",
+    title: "IPL 3D Need / Match Panel",
+    desc: "Runs needed from balls in a chase; before that both teams, toss and venue.",
+    previewBg: "#1A3F9E",
+  },
+  ipl3d_wicket: {
+    icon: "ri-close-circle-line",
+    title: "IPL 3D Last Wicket",
+    desc: "Who got out, how, and the score at the fall of the wicket.",
+    previewBg: "#B4231A",
+  },
+  ipl3d_striker: {
+    icon: "ri-user-line",
+    title: "IPL 3D Striker",
+    desc: "Dots, fours, sixes and strike rate of the striker.",
+    previewBg: "#0088C4",
+  },
+  ipl3d_nonstriker: {
+    icon: "ri-user-3-line",
+    title: "IPL 3D Non-striker",
+    desc: "Dots, fours, sixes and strike rate of the non-striker.",
+    previewBg: "#0088C4",
+  },
+  ipl3d_bowler: {
+    icon: "ri-user-2-line",
+    title: "IPL 3D Bowler",
+    desc: "Dot balls, overs, runs, wickets and economy of the bowler.",
+    previewBg: "#D6B60F",
+  },
+  ipl3d_partnership: {
+    icon: "ri-links-line",
+    title: "IPL 3D Partnership",
+    desc: "Runs and balls of the current partnership.",
+    previewBg: "#2B2B2D",
+  },
+  ipl3d_bat_team1: {
+    icon: "ri-group-line",
+    title: "IPL 3D Batting Scorecard",
+    desc: "Glass scorecard with dismissals for Team 1.",
+    previewBg: "#0088C4",
+  },
+  ipl3d_bat_team2: {
+    icon: "ri-group-line",
+    title: "IPL 3D Batting Scorecard",
+    desc: "Glass scorecard with dismissals for Team 2.",
+    previewBg: "#D6B60F",
+  },
+  ipl3d_bowl_team1: {
+    icon: "ri-group-2-line",
+    title: "IPL 3D Bowling Card",
+    desc: "Dot balls, economy and fall of wickets for Team 1.",
+    previewBg: "#0088C4",
+  },
+  ipl3d_bowl_team2: {
+    icon: "ri-group-2-line",
+    title: "IPL 3D Bowling Card",
+    desc: "Dot balls, economy and fall of wickets for Team 2.",
+    previewBg: "#D6B60F",
+  },
+  ipl3d_xi_combined: {
+    icon: "ri-team-line",
+    title: "IPL 3D Playing XI",
+    desc: "Both playing XIs side by side with captains, keepers and the toss.",
+    previewBg: "#1B1B1D",
+  },
+  ipl3d_summary: {
+    icon: "ri-file-list-3-line",
+    title: "IPL 3D Match Summary",
+    desc: "Top batters and bowlers of both innings with the result.",
+    previewBg: "#5C5FE6",
+  },
+  wt20_score_pro: {
+    icon: "ri-flashlight-line",
+    title: "World T20 Score Bar",
+    desc: "Arrow-ended bar with target tab and FOUR / SIX / WICKET takeover.",
+    previewBg: "#1C0A5E",
+  },
+  wt20_score_lite: {
+    icon: "ri-subtract-line",
+    title: "World T20 Score Bar Lite",
+    desc: "Flat, simple bar without animations.",
+    previewBg: "#00135C",
+  },
+  wt20_bat_team1: {
+    icon: "ri-group-line",
+    title: "World T20 Batting Scorecard",
+    desc: "Runs, balls and dismissals for Team 1.",
+    previewBg: "#0597D0",
+  },
+  wt20_bat_team2: {
+    icon: "ri-group-line",
+    title: "World T20 Batting Scorecard",
+    desc: "Runs, balls and dismissals for Team 2.",
+    previewBg: "#0597D0",
+  },
+  wt20_main: {
+    icon: "ri-layout-top-2-line",
+    title: "World T20 Match Banner",
+    desc: "Both teams, date, venue and toss for the start of the stream.",
+    previewBg: "#F6058B",
+  },
+  wt20_bowl_team1: {
+    icon: "ri-group-2-line",
+    title: "World T20 Bowling Card",
+    desc: "Overs, runs, wickets and economy for Team 1.",
+    previewBg: "#00135C",
+  },
+  wt20_bowl_team2: {
+    icon: "ri-group-2-line",
+    title: "World T20 Bowling Card",
+    desc: "Overs, runs, wickets and economy for Team 2.",
+    previewBg: "#00135C",
+  },
+  wt20_summary: {
+    icon: "ri-file-list-3-line",
+    title: "World T20 Match Summary",
+    desc: "Top batters and bowlers of both innings with the result.",
+    previewBg: "#F6058B",
+  },
+  wt20_xi_combined: {
+    icon: "ri-team-line",
+    title: "World T20 Team Lineups",
+    desc: "Both playing XIs side by side with the toss.",
+    previewBg: "#4327E0",
+  },
   aero_score_pro: {
     icon: "ri-bar-chart-horizontal-line",
     title: "T20 2026 Score Bar",
@@ -1334,7 +1509,7 @@ export default function StreamDashboard() {
   const [infoBundleId, setInfoBundleId] = useState<string | null>(null);
   const [brandingConfig, setBrandingConfig] = useState(DEFAULT_BRANDING_CONFIG);
   const [overlayTab, setOverlayTab] = useState<
-    "t20_2026" | "ipl_2026" | "basic" | "glass" | "material" | "aero"
+    "ipl_3d" | "world_t20" | "t20_2026" | "ipl_2026" | "basic" | "glass" | "material" | "aero"
   >("basic");
 
   // ── Sidebar drawer state (mobile) ──
@@ -1356,7 +1531,11 @@ export default function StreamDashboard() {
     const aero = (matchSub?.purchasedBundleIds ?? []).includes("bundle-aero");
     const t20 = (matchSub?.purchasedBundleIds ?? []).includes("bundle-t20-2026");
     const ipl26 = (matchSub?.purchasedBundleIds ?? []).includes("bundle-ipl-2026");
-    if (t20) setOverlayTab("t20_2026");
+    const world = (matchSub?.purchasedBundleIds ?? []).includes("bundle-world-t20");
+    const ipl3d = (matchSub?.purchasedBundleIds ?? []).includes("bundle-ipl-3d");
+    if (ipl3d) setOverlayTab("ipl_3d");
+    else if (world) setOverlayTab("world_t20");
+    else if (t20) setOverlayTab("t20_2026");
     else if (ipl26) setOverlayTab("ipl_2026");
     else if (basic) setOverlayTab("basic");
     else if (glass) setOverlayTab("glass");
@@ -1424,6 +1603,12 @@ export default function StreamDashboard() {
   const hasAeroBundle = (matchSub?.purchasedBundleIds ?? []).includes(
     "bundle-aero",
   );
+  const hasIpl3dBundle = (matchSub?.purchasedBundleIds ?? []).includes(
+    "bundle-ipl-3d",
+  );
+  const hasWorldBundle = (matchSub?.purchasedBundleIds ?? []).includes(
+    "bundle-world-t20",
+  );
   const hasT20Bundle = (matchSub?.purchasedBundleIds ?? []).includes(
     "bundle-t20-2026",
   );
@@ -1431,6 +1616,8 @@ export default function StreamDashboard() {
     "bundle-ipl-2026",
   );
   const hasAnyBundle =
+    hasIpl3dBundle ||
+    hasWorldBundle ||
     hasT20Bundle ||
     hasIpl2026Bundle ||
     hasBasicBundle ||
@@ -1716,6 +1903,10 @@ export default function StreamDashboard() {
       return `Glass ${activeBanner.replace("glass_", "")} is live`;
     if (activeBanner.startsWith("material_"))
       return `Material ${activeBanner.replace("material_", "")} is live`;
+    if (activeBanner.startsWith("ipl3d_"))
+      return `${BUNDLE_OVERLAY_DETAILS[activeBanner]?.title ?? "IPL 3D"} is live on ${swLabel}`;
+    if (activeBanner.startsWith("wt20_"))
+      return `${BUNDLE_OVERLAY_DETAILS[activeBanner]?.title ?? "World T20"} is live on ${swLabel}`;
     if (activeBanner.startsWith("aero_"))
       return `Aero ${activeBanner.replace("aero_", "")} is live`;
     return `${templates.find((t) => t.id === activeBanner)?.name ?? "Premium Overlay"} is live on ${swLabel}`;
@@ -1917,6 +2108,193 @@ export default function StreamDashboard() {
       previewBg: "#030712",
     },
   ];
+  const IPL_3D_BUNDLE_BANNERS = [
+    {
+      icon: "ri-flashlight-line",
+      title: "IPL 3D Score Bar",
+      desc: "Full-width bar with flipping facts, runs to win and FOUR / SIX / WICKET takeover.",
+      key: "ipl3d_score",
+      previewBg: "#0088C4",
+    },
+    {
+      icon: "ri-user-star-line",
+      title: "IPL 3D Bar + Player Cards",
+      desc: "Score bar with striker, non-striker and bowler cards taking turns.",
+      key: "ipl3d_players",
+      previewBg: "#0088C4",
+    },
+    {
+      icon: "ri-layout-left-line",
+      title: "IPL 3D Bar + Batting Card",
+      desc: "Score bar with a small tilted batting card on the left.",
+      key: "ipl3d_mini_bat",
+      previewBg: "#0088C4",
+    },
+    {
+      icon: "ri-layout-right-line",
+      title: "IPL 3D Bar + Bowling Card",
+      desc: "Score bar with a small tilted bowling card on the right.",
+      key: "ipl3d_mini_bowl",
+      previewBg: "#D6B60F",
+    },
+    {
+      icon: "ri-focus-3-line",
+      title: "IPL 3D Need / Match Panel",
+      desc: "Runs needed from balls in a chase; before that both teams, toss and venue.",
+      key: "ipl3d_need",
+      previewBg: "#1A3F9E",
+    },
+    {
+      icon: "ri-close-circle-line",
+      title: "IPL 3D Last Wicket",
+      desc: "Who got out, how, and the score at the fall of the wicket.",
+      key: "ipl3d_wicket",
+      previewBg: "#B4231A",
+    },
+    {
+      icon: "ri-user-line",
+      title: "IPL 3D Striker",
+      desc: "Dots, fours, sixes and strike rate of the striker.",
+      key: "ipl3d_striker",
+      previewBg: "#0088C4",
+    },
+    {
+      icon: "ri-user-3-line",
+      title: "IPL 3D Non-striker",
+      desc: "Dots, fours, sixes and strike rate of the non-striker.",
+      key: "ipl3d_nonstriker",
+      previewBg: "#0088C4",
+    },
+    {
+      icon: "ri-user-2-line",
+      title: "IPL 3D Bowler",
+      desc: "Dot balls, overs, runs, wickets and economy of the bowler.",
+      key: "ipl3d_bowler",
+      previewBg: "#D6B60F",
+    },
+    {
+      icon: "ri-links-line",
+      title: "IPL 3D Partnership",
+      desc: "Runs and balls of the current partnership.",
+      key: "ipl3d_partnership",
+      previewBg: "#2B2B2D",
+    },
+    {
+      icon: "ri-group-line",
+      title: "IPL 3D Batting Scorecard",
+      teamName: matchState?.team1?.name ?? "Team 1",
+      desc: "Glass scorecard with dismissals for Team 1.",
+      key: "ipl3d_bat_team1",
+      previewBg: "#0088C4",
+    },
+    {
+      icon: "ri-group-line",
+      title: "IPL 3D Batting Scorecard",
+      teamName: matchState?.team2?.name ?? "Team 2",
+      desc: "Glass scorecard with dismissals for Team 2.",
+      key: "ipl3d_bat_team2",
+      previewBg: "#D6B60F",
+    },
+    {
+      icon: "ri-group-2-line",
+      title: "IPL 3D Bowling Card",
+      teamName: matchState?.team1?.name ?? "Team 1",
+      desc: "Dot balls, economy and fall of wickets for Team 1.",
+      key: "ipl3d_bowl_team1",
+      previewBg: "#0088C4",
+    },
+    {
+      icon: "ri-group-2-line",
+      title: "IPL 3D Bowling Card",
+      teamName: matchState?.team2?.name ?? "Team 2",
+      desc: "Dot balls, economy and fall of wickets for Team 2.",
+      key: "ipl3d_bowl_team2",
+      previewBg: "#D6B60F",
+    },
+    {
+      icon: "ri-file-list-3-line",
+      title: "IPL 3D Match Summary",
+      desc: "Top batters and bowlers of both innings with the result.",
+      key: "ipl3d_summary",
+      previewBg: "#5C5FE6",
+    },
+    {
+      icon: "ri-team-line",
+      title: "IPL 3D Playing XI",
+      desc: "Both playing XIs side by side with captains, keepers and the toss.",
+      key: "ipl3d_xi_combined",
+      previewBg: "#1B1B1D",
+    },
+  ];
+  const WORLD_T20_BUNDLE_BANNERS = [
+    {
+      icon: "ri-layout-top-2-line",
+      title: "World T20 Match Banner",
+      desc: "Both teams, date, venue and toss for the start of the stream.",
+      key: "wt20_main",
+      previewBg: "#F6058B",
+    },
+    {
+      icon: "ri-flashlight-line",
+      title: "World T20 Score Bar",
+      desc: "Arrow-ended bar with target tab and FOUR / SIX / WICKET takeover.",
+      key: "wt20_score_pro",
+      previewBg: "#1C0A5E",
+    },
+    {
+      icon: "ri-subtract-line",
+      title: "World T20 Score Bar Lite",
+      desc: "Flat, simple bar without animations.",
+      key: "wt20_score_lite",
+      previewBg: "#00135C",
+    },
+    {
+      icon: "ri-group-line",
+      title: "World T20 Batting Scorecard",
+      teamName: matchState?.team1?.name ?? "Team 1",
+      desc: "Runs, balls and dismissals for Team 1.",
+      key: "wt20_bat_team1",
+      previewBg: "#0597D0",
+    },
+    {
+      icon: "ri-group-line",
+      title: "World T20 Batting Scorecard",
+      teamName: matchState?.team2?.name ?? "Team 2",
+      desc: "Runs, balls and dismissals for Team 2.",
+      key: "wt20_bat_team2",
+      previewBg: "#0597D0",
+    },
+    {
+      icon: "ri-group-2-line",
+      title: "World T20 Bowling Card",
+      teamName: matchState?.team1?.name ?? "Team 1",
+      desc: "Overs, runs, wickets and economy for Team 1.",
+      key: "wt20_bowl_team1",
+      previewBg: "#00135C",
+    },
+    {
+      icon: "ri-group-2-line",
+      title: "World T20 Bowling Card",
+      teamName: matchState?.team2?.name ?? "Team 2",
+      desc: "Overs, runs, wickets and economy for Team 2.",
+      key: "wt20_bowl_team2",
+      previewBg: "#00135C",
+    },
+    {
+      icon: "ri-file-list-3-line",
+      title: "World T20 Match Summary",
+      desc: "Top batters and bowlers of both innings with the result.",
+      key: "wt20_summary",
+      previewBg: "#F6058B",
+    },
+    {
+      icon: "ri-team-line",
+      title: "World T20 Team Lineups",
+      desc: "Both playing XIs side by side with the toss.",
+      key: "wt20_xi_combined",
+      previewBg: "#4327E0",
+    },
+  ];
   const T20_2026_BUNDLE_BANNERS = [
     {
       icon: "ri-bar-chart-horizontal-line",
@@ -2007,8 +2385,28 @@ export default function StreamDashboard() {
   );
   const renderBundleTabs = (showMaterialAero: boolean) => {
     const items: TabItem<
-      "t20_2026" | "ipl_2026" | "basic" | "glass" | "material" | "aero"
+      "ipl_3d" | "world_t20" | "t20_2026" | "ipl_2026" | "basic" | "glass" | "material" | "aero"
     >[] = [
+      {
+        key: "ipl_3d",
+        icon: "ri-box-3-line",
+        label: (
+          <>
+            IPL 3D
+            {hasIpl3dBundle && ownedMark("Owned")}
+          </>
+        ),
+      },
+      {
+        key: "world_t20",
+        icon: "ri-global-line",
+        label: (
+          <>
+            World T20
+            {hasWorldBundle && ownedMark("Owned")}
+          </>
+        ),
+      },
       {
         key: "t20_2026",
         icon: "ri-trophy-line",
@@ -2598,7 +2996,9 @@ export default function StreamDashboard() {
                 )}
 
                 {/* Bundle overlay tabs */}
-                {(hasT20Bundle ||
+                {(hasIpl3dBundle ||
+                  hasWorldBundle ||
+                  hasT20Bundle ||
                   hasIpl2026Bundle ||
                   hasBasicBundle ||
                   hasGlassBundle ||
@@ -2615,6 +3015,20 @@ export default function StreamDashboard() {
                       }
                     />
                     {renderBundleTabs(true)}
+                    {overlayTab === "ipl_3d" &&
+                      renderBannerGrid(
+                        IPL_3D_BUNDLE_BANNERS,
+                        hasIpl3dBundle,
+                        "IPL 3D Bundle",
+                        true,
+                      )}
+                    {overlayTab === "world_t20" &&
+                      renderBannerGrid(
+                        WORLD_T20_BUNDLE_BANNERS,
+                        hasWorldBundle,
+                        "World T20 Bundle",
+                        true,
+                      )}
                     {overlayTab === "t20_2026" &&
                       renderBannerGrid(
                         T20_2026_BUNDLE_BANNERS,
@@ -2999,7 +3413,7 @@ export default function StreamDashboard() {
                   </section>
                 )}
 
-                {(hasT20Bundle || hasIpl2026Bundle || hasBasicBundle || hasGlassBundle) && (
+                {(hasIpl3dBundle || hasWorldBundle || hasT20Bundle || hasIpl2026Bundle || hasBasicBundle || hasGlassBundle) && (
                   <section className="space-y-4">
                     <SectionTitle
                       className="mb-0"
@@ -3011,6 +3425,20 @@ export default function StreamDashboard() {
                       }
                     />
                     {renderBundleTabs(false)}
+                    {overlayTab === "ipl_3d" &&
+                      renderBannerGrid(
+                        IPL_3D_BUNDLE_BANNERS,
+                        hasIpl3dBundle,
+                        "IPL 3D Bundle",
+                        false,
+                      )}
+                    {overlayTab === "world_t20" &&
+                      renderBannerGrid(
+                        WORLD_T20_BUNDLE_BANNERS,
+                        hasWorldBundle,
+                        "World T20 Bundle",
+                        false,
+                      )}
                     {overlayTab === "t20_2026" &&
                       renderBannerGrid(
                         T20_2026_BUNDLE_BANNERS,

@@ -126,3 +126,32 @@ export const ROLE_META: Record<string, { label: string; color: string; bg: strin
   "ALL-ROUNDER":   { label: "All-rounder",   color: "#34D399", bg: "rgba(52,211,153,0.12)" },
   "WICKET-KEEPER": { label: "Wicket-keeper", color: "#FCD34D", bg: "rgba(252,211,77,0.12)"  },
 };
+
+/** "NASU XI" → "NAS", "OM SAI BABA" → "OM". */
+function shortCode(name: string) {
+  const first = (name || "").trim().split(/\s+/)[0] || "—";
+  return first.slice(0, 3).toUpperCase();
+}
+
+/** Initials, for when both first words give the same code: "Test Titans" → "TT", "Test Strikers" → "TS". */
+function codeInitials(name: string) {
+  const words = (name || "").trim().split(/\s+/).filter(Boolean);
+  return words.length > 1 ? words.map((w) => w[0]).join("").slice(0, 3).toUpperCase() : shortCode(name);
+}
+
+/** Codes for the two sides that never read "TES v TES". */
+export function teamCodes(a: string, b: string): [string, string] {
+  const ca = shortCode(a);
+  const cb = shortCode(b);
+  if (ca !== cb) return [ca, cb];
+  const ia = codeInitials(a);
+  const ib = codeInitials(b);
+  return ia !== ib ? [ia, ib] : [(a || "").trim().slice(0, 3).toUpperCase(), (b || "").trim().slice(-3).toUpperCase()];
+}
+
+/** 48 balls of 15 → "8(15)", 51 → "8.3(15)". */
+export function oversText(balls: number, total: number) {
+  const o = Math.floor(balls / 6);
+  const b = balls % 6;
+  return `${b ? `${o}.${b}` : o}${total ? `(${total})` : ""}`;
+}

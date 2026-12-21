@@ -50,6 +50,12 @@ import { MaterialMatchSummaryCard } from "@/app/overlays/bundles/material/Materi
 import { AeroScoreOverlay } from "@/app/overlays/bundles/aero/AeroScoreOverlay";
 import { AeroProScoreBar } from "@/app/overlays/bundles/aero/AeroProScoreBar";
 import { ChevronScoreBar } from "@/app/overlays/bundles/aero/ChevronScoreBar";
+
+// World T20 bundle
+import { WorldScoreBar } from "@/app/overlays/bundles/world/WorldScoreBar";
+import { Ipl3dOverlay } from "@/app/overlays/bundles/ipl3d/Ipl3dOverlay";
+import { WorldLiteScoreBar } from "@/app/overlays/bundles/world/WorldLiteScoreBar";
+import { WorldBattingCard, WorldBowlingCard, WorldLineupsCard, WorldMatchBanner, WorldSummaryCard } from "@/app/overlays/bundles/world/WorldCards";
 import { AeroMainMatchBanner } from "@/app/overlays/bundles/aero/AeroMainMatchBanner";
 import { AeroBattingCard } from "@/app/overlays/bundles/aero/AeroBattingCard";
 import { AeroBowlingCard } from "@/app/overlays/bundles/aero/AeroBowlingCard";
@@ -134,7 +140,8 @@ export default function StreamOverlayPage() {
       fetchBrandingConfig(matchId),
     ])
       .then(([rawMatch, state, stream, branding]) => {
-        const m = rawMatch?.data || rawMatch;
+        // OBS is not logged in and gets an error for the match itself, so its details come with the stream state.
+        const m = stream?.match || rawMatch?.data || rawMatch;
         const s = state?.data || state;
         const st = stream;
         if (!s?.team1 || !s?.team2) {
@@ -143,7 +150,7 @@ export default function StreamOverlayPage() {
           );
           if (m) {
             setInfo({
-              id: m?.matchId || m?.id,
+              id: matchId,
               venue: m?.venue || "",
               matchDate: m?.matchDate,
               matchTime: m?.matchTime,
@@ -160,7 +167,7 @@ export default function StreamOverlayPage() {
         setBrandingConfig(branding);
 
         setInfo({
-          id: m?.matchId || m?.id,
+          id: matchId,
           venue: m?.venue || "",
           matchDate: m?.matchDate,
           matchTime: m?.matchTime,
@@ -355,6 +362,20 @@ export default function StreamOverlayPage() {
               key={`ms-${liveState.team1.score}-${liveState.team2.score}-${liveState.team1.wickets}-${liveState.team2.wickets}`}
             />
           )}
+
+          {/* ── IPL 3D bundle: always here, so that its graphics can play their exit ── */}
+          <Ipl3dOverlay banner={ab} state={liveState} info={info} />
+
+          {/* ── World T20 bundle ── */}
+          {ab === "wt20_score_pro" && <WorldScoreBar state={liveState} />}
+          {ab === "wt20_score_lite" && <WorldLiteScoreBar state={liveState} />}
+          {ab === "wt20_bat_team1" && <WorldBattingCard team={liveState.team1} state={liveState} info={info} />}
+          {ab === "wt20_bat_team2" && <WorldBattingCard team={liveState.team2} state={liveState} info={info} />}
+          {ab === "wt20_main" && <WorldMatchBanner state={liveState} info={info} />}
+          {ab === "wt20_bowl_team1" && <WorldBowlingCard team={liveState.team1} state={liveState} info={info} />}
+          {ab === "wt20_bowl_team2" && <WorldBowlingCard team={liveState.team2} state={liveState} info={info} />}
+          {ab === "wt20_summary" && <WorldSummaryCard state={liveState} info={info} />}
+          {ab === "wt20_xi_combined" && <WorldLineupsCard state={liveState} info={info} />}
 
           {/* ── Aero Light bundle ── */}
           {ab === "aero_score" && <AeroScoreOverlay state={liveState} />}

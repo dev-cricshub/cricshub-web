@@ -81,6 +81,9 @@ export interface MatchState {
   team2BowlingOrder?: PlayerStats[];
   innings1Overs?: OverBall[][];
   innings2Overs?: OverBall[][];
+  /** Detailed balls of the over in progress, and of the whole match. */
+  currentOver?: OverBall[];
+  ballHistory?: OverBall[];
 }
 
 /** One delivery in a completed over, as the match state sends it (no label of its own). */
@@ -92,6 +95,11 @@ export interface OverBall {
   bye?: boolean;
   legBye?: boolean;
   wicket?: boolean;
+  wicketType?: string | null;
+  /** Who faced and bowled this ball, and who got out on it. */
+  previousStrikerId?: string;
+  previousBowlerId?: string;
+  outerId?: string | null;
 }
 
 /** The backend's short label for a ball: "4", "W", "1W", "WD", "WD1", "NB4", "B2", "LB1", "B1+W". */
