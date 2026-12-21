@@ -6,10 +6,11 @@
  * 1880×92 at the bottom of the 1920×1080 canvas, wired to live MatchState,
  * with the same 4 / 6 / wicket moments as the Aero Pro bar.
  */
+import { TARGET_TAB_H, TargetTab, isChase } from "../TargetTab";
 import { Montserrat } from "next/font/google";
 import { MatchState, PlayerStats, lastOverBalls } from "../types";
-import { getBatTeam, getBowlTeam } from "../helpers";
-import { ACCENT, AERO_PRO_CSS, BurstCard, ballKind, teamBalls, useBallBurst } from "./AeroProScoreBar";
+import { getBatTeam, getBowlTeam, teamBalls } from "../helpers";
+import { ACCENT, AERO_PRO_CSS, BurstCard, ballKind, useBallBurst } from "./AeroProScoreBar";
 
 const font = Montserrat({
   subsets: ["latin"],
@@ -258,8 +259,10 @@ export function ChevronScoreBar({ state }: { state: MatchState }) {
       }}
     >
       <style>{AERO_PRO_CSS + CHEVRON_CSS}</style>
+      <TargetTab state={state} target={bowl.score + 1} bg={C.hub} labelColor={C.tossText} color={C.white} />
       {burst && (
         <BurstCard
+          lift={isChase(state) ? TARGET_TAB_H : 0}
           key={burst.id}
           b={burst}
           accent={CHEVRON_ACCENT}

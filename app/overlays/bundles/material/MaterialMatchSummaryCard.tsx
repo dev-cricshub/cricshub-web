@@ -1,5 +1,5 @@
 import { MatchState, TeamDetails, PlayerStats } from "../types";
-import { getBatTeam, getBowlTeam, fmtSR, fmtOv, fmtEcon } from "../helpers";
+import { getBatTeam, getBowlTeam, fmtSR, fmtOv, fmtEcon, ballsLeft as ballsLeftOf, runRate } from "../helpers";
 import { M } from "./theme";
 import { MaterialTeamBadge } from "./TeamBadge"; // Use the flat badge
 
@@ -524,14 +524,11 @@ export function MaterialMatchSummaryCard({ state }: { state: MatchState }) {
     }
     const bat = getBatTeam(state);
     const bowl = getBowlTeam(state);
-    const crr = bat.overs > 0 ? (bat.score / bat.overs).toFixed(2) : "0.00";
+    const crr = runRate(bat).toFixed(2);
     if (!state.firstInnings) {
       const target = bowl.score + 1;
       const runsNeeded = Math.max(0, target - bat.score);
-      const ballsLeft = Math.max(
-        0,
-        Math.round((state.totalOvers - bat.overs) * 6),
-      );
+      const ballsLeft = ballsLeftOf(state.totalOvers, bat);
       const rrr =
         ballsLeft > 0 ? ((runsNeeded / ballsLeft) * 6).toFixed(2) : "—";
       return {

@@ -1,5 +1,7 @@
 "use client";
 
+import { ballsLeft as ballsLeftOf, runRate } from "@/app/overlays/bundles/helpers";
+import { TargetTab } from "@/app/overlays/bundles/TargetTab";
 import { useState, useEffect, useRef, useCallback } from "react";
 
 // ═══════════════════════════════════════════════════════════
@@ -246,8 +248,8 @@ export default function InlineBurstOverlay({ state }: { state: MatchState }) {
   const isChasing = !state.firstInnings;
   const target = bowl.score + 1;
   const runsNeeded = Math.max(0, target - bat.score);
-  const ballsLeft = Math.max(0, Math.round((state.totalOvers - bat.overs) * 6));
-  const crr = bat.overs > 0 ? (bat.score / bat.overs).toFixed(2) : "0.00";
+  const ballsLeft = ballsLeftOf(state.totalOvers, bat);
+  const crr = runRate(bat).toFixed(2);
   const rrr = ballsLeft > 0 ? ((runsNeeded / ballsLeft) * 6).toFixed(2) : "—";
   const rrrNum = parseFloat(rrr);
   const rrrColor = rrrNum > 12 ? "#FF4444" : rrrNum > 8 ? "#FF9900" : "#00E676";
@@ -332,6 +334,7 @@ export default function InlineBurstOverlay({ state }: { state: MatchState }) {
         animation: "ilbSlideUp 0.4s cubic-bezier(0.16,1,0.3,1) both",
       }}
     >
+      <TargetTab state={state} target={target} bg="#0F766E" labelColor="rgba(255,255,255,0.8)" color="#FFFFFF" />
       {/* Top accent */}
       <div
         style={{

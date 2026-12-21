@@ -55,6 +55,26 @@ export function getBowlTeam(s: MatchState): TeamDetails {
 
 export const fmtSR = (v: number) => (v > 0 ? v.toFixed(1) : "—");
 export const fmtEcon = (v: number) => (v > 0 ? v.toFixed(2) : "—");
+/** Overs arrive in scorecard notation (16.4 = 16 overs and 4 balls), never as a decimal: always count in balls. */
+export function oversToBalls(overs: number): number {
+  const whole = Math.floor(overs || 0);
+  return whole * 6 + Math.round(((overs || 0) - whole) * 10);
+}
+
+export function teamBalls(t: { overs: number; ballsPlayed?: number }): number {
+  return t.ballsPlayed && t.ballsPlayed > 0 ? t.ballsPlayed : oversToBalls(t.overs);
+}
+
+export function ballsLeft(totalOvers: number, t: { overs: number; ballsPlayed?: number }): number {
+  return Math.max(0, (totalOvers || 0) * 6 - teamBalls(t));
+}
+
+/** Runs per over so far (0 before the first ball). */
+export function runRate(t: { score: number; overs: number; ballsPlayed?: number }): number {
+  const balls = teamBalls(t);
+  return balls > 0 ? (t.score * 6) / balls : 0;
+}
+
 export const fmtOv = (v: number) => (v > 0 ? v.toFixed(1) : "0.0");
 
 /** Scorecard notation for how a batter got out: "c Rahul b Bumrah", "st b Kuldeep", "run out (Mankad)", ... */

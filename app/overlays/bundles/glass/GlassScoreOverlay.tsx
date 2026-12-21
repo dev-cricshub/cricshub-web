@@ -1,5 +1,6 @@
+import { TargetTab } from "../TargetTab";
 import { MatchState, lastOverBalls } from "../types";
-import { getBatTeam, getBowlTeam, fmtOv } from "../helpers";
+import { getBatTeam, getBowlTeam, fmtOv, ballsLeft as ballsLeftOf, runRate } from "../helpers";
 import { B, broadcastBallStyle } from "./theme";
 import { BroadcastTeamBadge } from "./TeamBadge";
 
@@ -17,13 +18,10 @@ export function BroadcastScoreOverlay({ state }: { state: MatchState }) {
   const bowlDim = isBatTeam1 ? B.t2Dim : B.t1Dim;
 
   const crr =
-    (bat?.overs ?? 0) > 0 ? (bat!.score / bat!.overs).toFixed(2) : "0.00";
+    runRate(bat).toFixed(2);
   const target = (bowl?.score ?? 0) + 1;
   const runsNeeded = Math.max(0, target - (bat?.score ?? 0));
-  const ballsLeft = Math.max(
-    0,
-    Math.round((state.totalOvers - (bat?.overs ?? 0)) * 6),
-  );
+  const ballsLeft = ballsLeftOf(state.totalOvers, bat);
   const rrr = ballsLeft > 0 ? ((runsNeeded / ballsLeft) * 6).toFixed(2) : "—";
   const inning = state.firstInnings ? "1st Inn" : "2nd Inn";
 
@@ -66,6 +64,7 @@ export function BroadcastScoreOverlay({ state }: { state: MatchState }) {
         animation: "bcSlideUp 0.4s cubic-bezier(0.16,1,0.3,1) both",
       }}
     >
+      <TargetTab state={state} target={target} bg={B.panelBg} border={`1px solid ${B.lineHard}`} labelColor={B.w70} color={B.white} />
       {/* Heavy TV-style accent rail */}
       <div style={{ display: "flex", height: 6 }}>
         <div

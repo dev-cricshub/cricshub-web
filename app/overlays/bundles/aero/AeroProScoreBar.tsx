@@ -4,10 +4,11 @@
  * Aero Score Bar (Pro): light "aero" panels, 1700×110 at the bottom of the
  * 1920×1080 canvas. Design from Stitch (direction C), wired to live MatchState.
  */
+import { TARGET_TAB_H, TargetTab, isChase } from "../TargetTab";
 import { useEffect, useRef, useState } from "react";
 import { Barlow_Condensed, Commissioner } from "next/font/google";
 import { MatchState, PlayerStats, TeamDetails, lastOverBalls } from "../types";
-import { dismissalText, getBatTeam, getBowlTeam } from "../helpers";
+import { dismissalText, getBatTeam, getBowlTeam, oversToBalls, teamBalls } from "../helpers";
 
 const num = Barlow_Condensed({
   subsets: ["latin"],
@@ -46,12 +47,6 @@ function shortCode(name: string) {
 
 /** Balls → "18.3". */
 const oversOf = (balls: number) => `${Math.floor(balls / 6)}.${balls % 6}`;
-
-export function teamBalls(t: TeamDetails) {
-  if (t.ballsPlayed > 0) return t.ballsPlayed;
-  const whole = Math.floor(t.overs || 0);
-  return whole * 6 + Math.round(((t.overs || 0) - whole) * 10);
-}
 
 type BallKind = "dot" | "run" | "four" | "six" | "wicket" | "extra";
 export function ballKind(b: string): BallKind {
@@ -438,12 +433,15 @@ export function BurstCard({
   accent = ACCENT,
   bg = "linear-gradient(135deg, rgba(11,17,29,0.96) 0%, rgba(6,10,18,0.96) 100%)",
   font,
+  lift = 0,
 }: {
   b: Burst;
   /** Other bars can pass their own colours and font. */
   accent?: typeof ACCENT;
   bg?: string;
   font?: string;
+  /** Extra height above the bar, to clear the target tab. */
+  lift?: number;
 }) {
   const c = accent[b.kind];
   const numFont = font ?? num.className;
@@ -456,7 +454,7 @@ export function BurstCard({
       style={{
         position: "absolute",
         left: "50%",
-        bottom: "calc(100% + 16px)",
+        bottom: `calc(100% + ${16 + lift}px)`,
         display: "flex",
         alignItems: "center",
         gap: 22,
@@ -735,7 +733,7 @@ export function AeroProScoreBar({ state }: { state: MatchState }) {
   const bowlerBalls = bowler
     ? bowler.ballsBowled > 0
       ? bowler.ballsBowled
-      : Math.round((bowler.overs || 0) * 6)
+      : oversToBalls(bowler.overs)
     : 0;
 
   const zoneLine: React.CSSProperties = {
@@ -763,7 +761,8 @@ export function AeroProScoreBar({ state }: { state: MatchState }) {
       }}
     >
       <style>{AERO_PRO_CSS}</style>
-      {burst && <BurstCard key={burst.id} b={burst} />}
+      <TargetTab state={state} target={target} floating bg={C.navy} border={`1.5px solid rgba(255,255,255,0.25)`} labelColor={C.sky} color={C.paper} />
+      {burst && <BurstCard key={burst.id} b={burst} lift={isChase(state) ? TARGET_TAB_H : 0} />}
       <div
         style={{
           position: "relative",

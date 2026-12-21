@@ -1,5 +1,6 @@
+import { TargetTab } from "../TargetTab";
 import { MatchState, lastOverBalls } from "../types";
-import { getBatTeam, getBowlTeam, fmtOv } from "../helpers";
+import { getBatTeam, getBowlTeam, fmtOv, ballsLeft as ballsLeftOf, runRate } from "../helpers";
 import { M, materialBallStyle } from "./theme";
 import { MaterialTeamBadge } from "./TeamBadge"; // Use the flat badge
 
@@ -9,10 +10,10 @@ export function MaterialScoreOverlay({ state }: { state: MatchState }) {
   // --------------------------------------------------------------------------
   const bat = getBatTeam(state);
   const bowl = getBowlTeam(state);
-  const crr = bat.overs > 0 ? (bat.score / bat.overs).toFixed(2) : "0.00";
+  const crr = runRate(bat).toFixed(2);
   const target = bowl.score + 1;
   const runsNeeded = Math.max(0, target - bat.score);
-  const ballsLeft = Math.max(0, Math.round((state.totalOvers - bat.overs) * 6));
+  const ballsLeft = ballsLeftOf(state.totalOvers, bat);
   const rrr = ballsLeft > 0 ? ((runsNeeded / ballsLeft) * 6).toFixed(2) : "—";
   const inning = state.firstInnings ? "1ST INN" : "2ND INN";
 
@@ -61,6 +62,7 @@ export function MaterialScoreOverlay({ state }: { state: MatchState }) {
         fontFamily: "'DM Sans', sans-serif",
       }}
     >
+      <TargetTab state={state} target={target} bg={M.teal} labelColor={M.w90} color={M.white} />
       {/* Solid top accent border (Replaces glowing gradient) */}
       <div
         style={{

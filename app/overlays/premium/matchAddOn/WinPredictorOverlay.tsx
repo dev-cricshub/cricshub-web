@@ -1,5 +1,6 @@
 "use client";
 
+import { ballsLeft as ballsLeftOf, runRate, teamBalls } from "@/app/overlays/bundles/helpers";
 import { useState, useEffect, useRef } from "react";
 
 // ═══════════════════════════════════════════════════════════
@@ -64,13 +65,13 @@ function calcWinProb(state: MatchState): {
   const bat = getBatTeam(state);
   const bowl = getBowlTeam(state);
   const totalBalls = state.totalOvers * 6;
-  const ballsPlayed = Math.round(bat.overs * 6);
+  const ballsPlayed = teamBalls(bat);
   const ballsLeft = Math.max(1, totalBalls - ballsPlayed);
   const wicketsLeft = 10 - bat.wickets;
 
   if (state.firstInnings) {
     // 1st innings: project final score vs par
-    const crr = bat.overs > 0 ? bat.score / bat.overs : 0;
+    const crr = runRate(bat);
     const projectedTotal = bat.score + crr * (ballsLeft / 6);
     // par score typically ~150 in T20, scales with overs
     const parScore = (state.totalOvers / 20) * 155;
@@ -98,7 +99,7 @@ function calcWinProb(state: MatchState): {
   const target = bowl.score + 1;
   const runsNeeded = Math.max(0, target - bat.score);
   const rrr = (runsNeeded / ballsLeft) * 6;
-  const crr = bat.overs > 0 ? bat.score / bat.overs : 0;
+  const crr = runRate(bat);
 
   // Base: runs needed vs balls available
   const runFactor = Math.max(
@@ -680,10 +681,7 @@ export default function WinPredictorOverlay({ state }: { state: MatchState }) {
             >
               {(() => {
                 const items = [];
-                const ballsLeft = Math.max(
-                  0,
-                  Math.round((state.totalOvers - bat.overs) * 6),
-                );
+                const ballsLeft = ballsLeftOf(state.totalOvers, bat);
                 const wicketsLeft = 10 - bat.wickets;
 
                 if (!state.firstInnings) {
@@ -694,7 +692,7 @@ export default function WinPredictorOverlay({ state }: { state: MatchState }) {
                       ? ((runsNeeded / ballsLeft) * 6).toFixed(2)
                       : "—";
                   const crr =
-                    bat.overs > 0 ? (bat.score / bat.overs).toFixed(2) : "0.00";
+                    runRate(bat).toFixed(2);
                   items.push({ label: "CRR", value: crr, color: "#FBBF24" });
                   items.push({
                     label: "RRR",
@@ -723,7 +721,7 @@ export default function WinPredictorOverlay({ state }: { state: MatchState }) {
                   });
                 } else {
                   const crr =
-                    bat.overs > 0 ? (bat.score / bat.overs).toFixed(2) : "0.00";
+                    runRate(bat).toFixed(2);
                   const projectedTotal =
                     bat.score + parseFloat(crr) * (ballsLeft / 6);
                   items.push({ label: "CRR", value: crr, color: "#FBBF24" });

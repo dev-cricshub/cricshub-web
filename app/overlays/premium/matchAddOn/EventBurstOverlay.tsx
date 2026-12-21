@@ -1,5 +1,7 @@
 "use client";
 
+import { ballsLeft as ballsLeftOf, runRate } from "@/app/overlays/bundles/helpers";
+import { TargetTab } from "@/app/overlays/bundles/TargetTab";
 import { useState, useEffect, useRef, useCallback } from "react";
 
 // ═══════════════════════════════════════════════════════════
@@ -700,11 +702,11 @@ function TeamLogo({ name, logoUrl, size, glowColor }: { name: string; logoUrl: s
 function PremiumScoreBar({ state, visible }: { state: MatchState; visible: boolean }) {
   const bat = getBatTeam(state);
   const bowl = getBowlTeam(state);
-  const crr = bat.overs > 0 ? (bat.score / bat.overs).toFixed(2) : "0.00";
+  const crr = runRate(bat).toFixed(2);
   const isChasing = !state.firstInnings;
   const target = bowl.score + 1;
   const runsNeeded = Math.max(0, target - bat.score);
-  const ballsLeft = Math.max(0, Math.round((state.totalOvers - bat.overs) * 6));
+  const ballsLeft = ballsLeftOf(state.totalOvers, bat);
   const rrr = ballsLeft > 0 ? ((runsNeeded / ballsLeft) * 6).toFixed(2) : "—";
   const rrrNum = parseFloat(rrr);
   const rrrColor = rrrNum > 12 ? "#FF4444" : rrrNum > 8 ? "#FF9900" : "#00E676";
@@ -745,11 +747,12 @@ function PremiumScoreBar({ state, visible }: { state: MatchState; visible: boole
         bottom: 0,
         left: 0,
         right: 0,
-        transform: visible ? "translateY(0)" : "translateY(110%)",
+        transform: visible ? "translateY(0)" : "translateY(calc(110% + 60px))",
         transition: "transform 0.5s cubic-bezier(0.16,1,0.3,1)",
         fontFamily: "'Barlow Condensed', sans-serif",
       }}
     >
+      <TargetTab state={state} target={target} bg="#0F766E" labelColor="rgba(255,255,255,0.8)" color="#FFFFFF" />
       {/* Top accent */}
       <div
         style={{

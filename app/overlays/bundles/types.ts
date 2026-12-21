@@ -66,6 +66,7 @@ export interface MatchState {
   matchComplete: boolean;
   /** Scores level at the end: waiting for the scorer to start a super over (or call it drawn). */
   superOverPending?: boolean;
+  superOverActive?: boolean;
   winner: string | null;
   winBy: string | null;
   battingFirst: TeamDetails | null;

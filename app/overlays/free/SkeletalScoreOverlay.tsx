@@ -1,5 +1,7 @@
 "use client";
 
+import { TargetTab } from "@/app/overlays/bundles/TargetTab";
+
 // ═══════════════════════════════════════════════════════════
 // TYPES
 // ═══════════════════════════════════════════════════════════
@@ -183,6 +185,7 @@ export default function SkeletalScoreOverlay({ state }: { state: MatchState }) {
       fontFamily: FONT,
     }}>
 
+      {target && <TargetTab state={state} target={target} bg={BG} border="1px solid #38bdf8" labelColor="#cbd5e1" color={AMBER} />}
       {/* ══ ROW 1 — Score ═══════════════════════════════ */}
       <div style={{
         display: "flex", alignItems: "stretch",

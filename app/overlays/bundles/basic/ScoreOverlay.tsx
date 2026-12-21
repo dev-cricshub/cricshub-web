@@ -1,15 +1,16 @@
+import { TargetTab } from "../TargetTab";
 import { MatchState, lastOverBalls } from "../types";
-import { getBatTeam, getBowlTeam, fmtOv } from "../helpers";
+import { getBatTeam, getBowlTeam, fmtOv, ballsLeft as ballsLeftOf, runRate } from "../helpers";
 import { C, ballStyle } from "./theme";
 import { TeamBadge } from "./TeamBadge";
 
 export function ScoreOverlay({ state }: { state: MatchState }) {
   const bat = getBatTeam(state);
   const bowl = getBowlTeam(state);
-  const crr = bat.overs > 0 ? (bat.score / bat.overs).toFixed(2) : "0.00";
+  const crr = runRate(bat).toFixed(2);
   const target = bowl.score + 1;
   const runsNeeded = Math.max(0, target - bat.score);
-  const ballsLeft = Math.max(0, Math.round((state.totalOvers - bat.overs) * 6));
+  const ballsLeft = ballsLeftOf(state.totalOvers, bat);
   const rrr = ballsLeft > 0 ? ((runsNeeded / ballsLeft) * 6).toFixed(2) : "—";
   const inning = state.firstInnings ? "1ST INN" : "2ND INN";
   const displayBalls =
@@ -50,6 +51,7 @@ export function ScoreOverlay({ state }: { state: MatchState }) {
         fontFamily: "'DM Sans', sans-serif",
       }}
     >
+      <TargetTab state={state} target={target} bg={C.bg} border={`1px solid ${C.border}`} labelColor={C.w80} color={C.gold} />
       {/* Accent line */}
       <div
         style={{
