@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/app/components/ui";
 import { Section, SectionHead, tile } from "./primitives";
+import { LivePrice } from "@/app/components/LivePrice";
 
 const price = "font-display text-[56px] font-bold leading-none text-white";
 const unit = "font-sans text-base font-medium text-[#C3CEE0]";
@@ -31,15 +32,15 @@ export default function PricingSection() {
           </span>
           <span className={name}>Subscription</span>
           <span className={price}>
-            ₹149<span className={unit}>/month</span>
+            <LivePrice id="sub-monthly" fallback={149} /><span className={unit}>/month</span>
           </span>
-          <p className={text}>Or ₹499 for 6 months. Includes a free premium overlay bundle credit for every match.</p>
+          <p className={text}>Or <LivePrice id="sub-6month" fallback={499} /> for 6 months. Includes a free premium overlay bundle credit for every match.</p>
         </article>
 
         <article data-anim="scale" className={cn(tile, plan)}>
           <span className={name}>Overlay bundles</span>
           <span className={price}>
-            <span className={unit}>from </span>₹49<span className={unit}>/match</span>
+            <span className={unit}>from </span><LivePrice from="bundle" fallback={49} /><span className={unit}>/match</span>
           </span>
           <p className={text}>Premium broadcast graphics for the matches that matter most.</p>
         </article>

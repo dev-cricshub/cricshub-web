@@ -96,7 +96,7 @@ export default function BrandingOverlay({
 }: {
   config: BrandingConfig;
 }) {
-  const logoSize = 48;
+  const logoSize = 36;
 
   return (
     <div
@@ -182,67 +182,9 @@ export default function BrandingOverlay({
         </div>
       )}
 
-      {/* ══ TOP RIGHT — LIVE Badge ══ */}
-      {config.showLiveBadge && (
-        <div
-          style={{
-            position: "absolute",
-            top: 20,
-            right: 20,
-            display: "flex",
-            alignItems: "center",
-            gap: 7,
-            background: "linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)",
-            borderRadius: 6,
-            padding: "6px 14px",
-            boxShadow:
-              "0 0 0 1px rgba(255,255,255,0.15), 0 4px 16px rgba(220,38,38,0.55), 0 2px 6px rgba(0,0,0,0.4)",
-          }}
-        >
-          {/* Pulsing dot */}
-          <div
-            style={{
-              position: "relative",
-              width: 8,
-              height: 8,
-              flexShrink: 0,
-            }}
-          >
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                borderRadius: "50%",
-                background: "rgba(255,255,255,0.85)",
-                animation: "brandPing 1.5s ease-in-out infinite",
-              }}
-            />
-            <div
-              style={{
-                position: "absolute",
-                inset: "1.5px",
-                borderRadius: "50%",
-                background: "#FFFFFF",
-              }}
-            />
-          </div>
-          <span
-            style={{
-              color: "#FFFFFF",
-              fontSize: 13,
-              fontWeight: 800,
-              letterSpacing: 2.5,
-              textTransform: "uppercase",
-              textShadow: "0 1px 4px rgba(0,0,0,0.4)",
-            }}
-          >
-            Live
-          </span>
-        </div>
-      )}
-
       {/* ══ TOP CENTRE — Match Title ══ */}
-      {config.showMatchTitle && config.matchTitle && (
+      {/* The default "Live Cricket" title is not shown; only a title the streamer typed. */}
+      {config.showMatchTitle && config.matchTitle && config.matchTitle.trim().toLowerCase() !== "live cricket" && (
         <div
           style={{
             position: "absolute",

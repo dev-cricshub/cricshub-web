@@ -3150,7 +3150,7 @@ export default function StreamDashboard() {
                       icon={<IconTile icon="ri-stack-line" tone="primary" size="sm" />}
                       action={
                         <Badge tone="neutral">
-                          Per match · <span className="font-mono tabular-nums">₹99</span>
+                          Per match · <span className="font-mono tabular-nums">from ₹{Math.min(...bundles.map((b) => b.price))}</span>
                         </Badge>
                       }
                     />

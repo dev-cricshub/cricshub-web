@@ -1,5 +1,6 @@
 "use client";
 
+import { LivePrice } from "@/app/components/LivePrice";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { fetchUserMatches, fetchUserSubscription } from "@/lib/api";
 import { loginHref } from "@/lib/session";
@@ -600,7 +601,7 @@ export default function StreamMatchesPage() {
                 </ButtonLink>
               }
             >
-              Stream for free with the score overlay, or buy an IPL Bundle (₹99/match) for 8
+              Stream for free with the score overlay, or buy an IPL Bundle (<LivePrice id="bundle-basic" fallback={49} />/match) for 8
               professional banners. Subscribe to auto-unlock them for every match.
             </Alert>
           )}

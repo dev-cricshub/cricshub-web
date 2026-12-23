@@ -2,12 +2,13 @@ import Link from "next/link";
 import { cn } from "@/app/components/ui";
 import { EXPLORE_HREF } from "@/lib/site";
 import { Section, SectionHead, ghostCta, primaryCta, tile } from "./primitives";
+import { LivePrice } from "@/app/components/LivePrice";
 
 const FACTS = [
   { value: "Free", label: "score overlay for every match admin" },
   { value: "Every ball", label: "synced from the scorer’s app" },
   { value: "OBS · vMix", label: "added as a browser source" },
-  { value: "₹49", label: "premium bundles, per match" },
+  { value: "₹49", live: true, label: "premium bundles, per match" },
 ];
 
 const STEPS = [
@@ -29,7 +30,7 @@ export default function StreamingShowcase() {
         <div className="grid grid-cols-2 gap-3" data-anim-stagger="80">
           {FACTS.map((f) => (
             <div key={f.value} data-anim="up" className={cn(tile, "rounded-[18px] border-white/[0.12] p-[18px]")}>
-              <div className="font-display text-[30px] font-bold text-white">{f.value}</div>
+              <div className="font-display text-[30px] font-bold text-white">{"live" in f ? <LivePrice from="bundle" fallback={49} /> : f.value}</div>
               <div className="text-[13px] text-[#C3CEE0]">{f.label}</div>
             </div>
           ))}

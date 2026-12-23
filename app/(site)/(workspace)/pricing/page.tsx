@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePrices, withLivePrices } from "@/lib/prices";
 import UpiCheckoutModal from "@/app/components/UpiCheckoutModal";
 import { AppHeader } from "@/app/components/layout/AppHeader";
 import { requestLogin } from "@/lib/session";
@@ -981,6 +982,10 @@ const HOW_IT_WORKS = [
 const PENDING_PLAN_KEY = "cricshub.pendingPlan";
 
 export default function PricingPage() {
+  const livePrices = usePrices();
+  const plans = withLivePrices(SUBSCRIPTION_PLANS, livePrices);
+  const bundles = withLivePrices(BUNDLE_CATALOGUE, livePrices);
+  const addons = withLivePrices(ADDON_TEMPLATES, livePrices);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [step, setStep] = useState<PageStep>("plans");
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null);
@@ -999,7 +1004,7 @@ export default function PricingPage() {
     try {
       const id = sessionStorage.getItem(PENDING_PLAN_KEY);
       sessionStorage.removeItem(PENDING_PLAN_KEY);
-      const plan = SUBSCRIPTION_PLANS.find((p) => p.id === id);
+      const plan = plans.find((p) => p.id === id);
       if (plan && localStorage.getItem("userUUID")) togglePlan(plan);
     } catch {
       /* storage unavailable */
@@ -1178,7 +1183,7 @@ export default function PricingPage() {
                 sub="Get 1 free bundle credit per match — choose your overlay style each time."
               />
               <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:max-w-4xl">
-                {SUBSCRIPTION_PLANS.map((plan) => (
+                {plans.map((plan) => (
                   <PlanCard
                     key={plan.id}
                     plan={plan}
@@ -1218,7 +1223,7 @@ export default function PricingPage() {
               </ol>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
-                {BUNDLE_CATALOGUE.map((bundle) => (
+                {bundles.map((bundle) => (
                   <BundleShowcaseCard
                     key={bundle.id}
                     bundle={bundle}
@@ -1251,7 +1256,7 @@ export default function PricingPage() {
                 <Badge tone="neutral">5 templates</Badge>
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {ADDON_TEMPLATES.map((tpl) => (
+                {addons.map((tpl) => (
                   <AddOnShowcaseCard
                     key={tpl.id}
                     tpl={tpl}

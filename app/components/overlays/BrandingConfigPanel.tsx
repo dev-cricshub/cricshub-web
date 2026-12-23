@@ -163,12 +163,6 @@ export default function BrandingConfigPanel({ config, onChange, onSave }: Props)
         {/* LIVE + MATCH TITLE */}
         <Section title="Top bar" icon="ri-layout-top-line">
           <Switch
-            checked={config.showLiveBadge}
-            onChange={(v) => update({ showLiveBadge: v })}
-            label="LIVE badge"
-            description="Pulsing red badge, top right"
-          />
-          <Switch
             checked={config.showMatchTitle}
             onChange={(v) => update({ showMatchTitle: v })}
             label="Match title"

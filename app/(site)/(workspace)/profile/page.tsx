@@ -1,5 +1,6 @@
 "use client";
 
+import { LivePrice } from "@/app/components/LivePrice";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
@@ -94,7 +95,7 @@ const SECTIONS = [
 
 const BENEFITS = [
   { icon: "ri-layout-grid-line", text: "IPL Bundle auto-unlocked for every match" },
-  { icon: "ri-price-tag-3-line", text: "No ₹99/match fee — overlays activate instantly" },
+  { icon: "ri-price-tag-3-line", text: "No per-match bundle fee — overlays activate instantly" },
   { icon: "ri-layout-top-2-line", text: "Main Match Banner & Live Score Overlay" },
   { icon: "ri-file-list-3-line", text: "Match Summary with top batters & bowlers" },
   { icon: "ri-team-line", text: "Playing XI — combined, batting & bowling (×4)" },
@@ -850,7 +851,7 @@ export default function ProfilePage() {
                           <p className="mt-1 max-w-md text-sm text-fg-muted">
                             You can stream for free with the live score overlay. Subscribe
                             to auto-unlock the IPL Bundle (8 professional overlays) for
-                            every match you run — no ₹99/match fee.
+                            every match you run — no per-match fee.
                           </p>
                         </div>
                       </div>
@@ -893,7 +894,7 @@ export default function ProfilePage() {
             <Section
               id="overlays"
               title="Overlays"
-              description="8 IPL Bundle overlays per match — buy once for ₹99 or auto-unlock every match with a subscription."
+              description="8 IPL Bundle overlays per match — buy it for one match or auto-unlock every match with a subscription."
               action={
                 isActive ? (
                   <Badge tone="success" icon="ri-lock-unlock-line">
@@ -952,7 +953,7 @@ export default function ProfilePage() {
 
                 {!isActive && (
                   <Alert tone="info" className="mt-4">
-                    Buy the IPL Bundle for ₹99/match from the stream dashboard, or{" "}
+                    Buy the IPL Bundle for <LivePrice id="bundle-basic" fallback={49} />/match from the stream dashboard, or{" "}
                     <Link href="/pricing" className="rounded-sm font-medium underline underline-offset-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       subscribe
                     </Link>{" "}

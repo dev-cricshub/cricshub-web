@@ -4,11 +4,12 @@ import { useState } from "react";
 import { cn } from "@/app/components/ui";
 import { PlusIcon } from "./icons";
 import { Section, SectionHead } from "./primitives";
+import { LivePrice } from "@/app/components/LivePrice";
 
 const FAQS = [
   {
     q: "Is CricsHub free?",
-    a: "Yes. The app is free on Google Play, and every match admin gets the streaming dashboard and a standard score overlay at no cost. Premium overlay bundles start at ₹49 per match.",
+    a: <>Yes. The app is free on Google Play, and every match admin gets the streaming dashboard and a standard score overlay at no cost. Premium overlay bundles start at <LivePrice from="bundle" fallback={49} /> per match.</>,
   },
   {
     q: "How does live scoring work?",

@@ -12,6 +12,7 @@ import { readPendingInvite, type PendingInvite } from "@/lib/auction/invite";
 import { auctionService, useAuctionList } from "@/lib/auction/store";
 import type { AuctionListItem, MyRegistration } from "@/lib/auction/types";
 import { STATUS_LABEL, myRegistrationLabel } from "@/lib/auction/types";
+import { LivePrice } from "@/app/components/LivePrice";
 
 /*
  * Home: where every sign-in lands. It answers three questions in order: what needs me now, what can I
@@ -245,7 +246,7 @@ export default function HomePage() {
             </>
           ) : (
             <>
-              <span className="font-medium text-fg">Free plan.</span> The standard overlay is free. Premium bundles start at ₹49 per match.
+              <span className="font-medium text-fg">Free plan.</span> The standard overlay is free. Premium bundles start at <LivePrice from="bundle" fallback={49} /> per match.
             </>
           )}
         </span>
