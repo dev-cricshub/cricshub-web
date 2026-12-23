@@ -754,10 +754,36 @@ function BannerCard({
   );
 }
 
-const SOFTWARE_STEPS: Record<"obs" | "vmix", string[]> = {
+type StreamSoftwareChoice = "obs" | "vmix" | "camerafi";
+
+const SOFTWARE_LABEL: Record<StreamSoftwareChoice, string> = {
+  obs: "OBS",
+  vmix: "vMix",
+  camerafi: "CameraFi Live",
+};
+
+const SOFTWARE_STEPS: Record<StreamSoftwareChoice, string[]> = {
   obs: ["Add Source", "Browser", "Paste URL", "1920×1080", "Allow transparency"],
   vmix: ["Add Input", "Web Browser", "Paste URL", "1920×1080"],
+  camerafi: ["Web menu", "+", "Paste URL", "Stretch to full frame", "Turn on"],
 };
+
+// Phone streaming with the CameraFi Live app: the overlay goes in as a web overlay.
+const CAMERAFI_STEPS = [
+  "Install CameraFi Live from the Play Store. The phone camera works, or plug in a USB camera with an OTG cable.",
+  "Pick YouTube or Facebook (or RTMP with your stream key) and sign in.",
+  "Copy the web overlay URL above. On the broadcast screen swipe to the Web menu, tap +, and paste the URL in its settings.",
+  "Stretch the web overlay to cover the whole video frame, then turn it on. The score sizes itself to the frame.",
+  "In CameraFi settings set web overlay resolution to 720p (HD).",
+];
+
+const CAMERAFI_TIPS = [
+  "Hold the phone in landscape.",
+  "Use a strong internet connection: the phone sends the video and runs the overlay.",
+  "Keep a power bank on for long matches.",
+  "On low-end phones pick a lighter overlay if the animations lag.",
+  "Do a private test stream before the match.",
+];
 
 function StreamControlPanel({
   session,
@@ -785,12 +811,13 @@ function StreamControlPanel({
   copied: boolean;
   onCopy: () => void;
   currentUserId: string;
-  streamSoftware: "obs" | "vmix";
-  onSoftwareChange: (sw: "obs" | "vmix") => void;
+  streamSoftware: StreamSoftwareChoice;
+  onSoftwareChange: (sw: StreamSoftwareChoice) => void;
 }) {
   const lockedByOther =
     session.isLocked && session.lockedByUserId !== currentUserId;
-  const swLabel = streamSoftware === "obs" ? "OBS" : "vMix";
+  const swLabel = SOFTWARE_LABEL[streamSoftware];
+  const isPhone = streamSoftware === "camerafi";
   return (
     <div className="space-y-4">
       <Card padding="none" className={cn("overflow-hidden", streaming && "border-live/40")}>
@@ -818,11 +845,13 @@ function StreamControlPanel({
             <Tabs
               block
               ariaLabel="Streaming software"
+              size="sm"
               value={streamSoftware}
               onChange={onSoftwareChange}
               items={[
-                { key: "obs", label: "OBS Studio", icon: "ri-camera-line" },
-                { key: "vmix", label: "vMix", icon: "ri-vidicon-line" },
+                { key: "obs", label: "OBS" },
+                { key: "vmix", label: "vMix" },
+                { key: "camerafi", label: "CameraFi" },
               ]}
             />
           </div>
@@ -853,7 +882,11 @@ function StreamControlPanel({
                   <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-surface font-mono text-2xs font-semibold text-fg ring-1 ring-line">
                     1
                   </span>
-                  <span className="pt-0.5">Copy the URL below and add it as a Browser Source in {swLabel}</span>
+                  <span className="pt-0.5">
+                    {isPhone
+                      ? "Copy the URL below and add it as a Web overlay in CameraFi Live"
+                      : `Copy the URL below and add it as a Browser Source in ${swLabel}`}
+                  </span>
                 </li>
                 <li className="flex gap-2.5">
                   <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-surface font-mono text-2xs font-semibold text-fg ring-1 ring-line">
@@ -882,7 +915,7 @@ function StreamControlPanel({
                 <LiveDot className="h-2.5 w-2.5" />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold">You are live</p>
-                  <p className="text-xs text-white/80">{swLabel} is capturing your overlay</p>
+                  <p className="text-xs text-white/80">{swLabel} is showing your overlay</p>
                 </div>
               </div>
               <Button
@@ -902,7 +935,7 @@ function StreamControlPanel({
       {canStream && (
         <Card padding="sm">
           <div className="mb-2.5 flex items-center justify-between">
-            <p className="eyebrow">Browser source URL</p>
+            <p className="eyebrow">{isPhone ? "Web overlay URL" : "Browser source URL"}</p>
             <Link
               href={overlayUrl}
               target="_blank"
@@ -942,6 +975,34 @@ function StreamControlPanel({
               </li>
             ))}
           </ol>
+        </Card>
+      )}
+
+      {canStream && isPhone && (
+        <Card padding="sm">
+          <p className="eyebrow mb-2.5">Stream from your phone</p>
+          <ol className="space-y-2 text-xs text-fg-muted">
+            {CAMERAFI_STEPS.map((step, i) => (
+              <li key={step} className="flex gap-2.5">
+                <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-surface-2 font-mono text-2xs font-semibold text-fg ring-1 ring-line">
+                  {i + 1}
+                </span>
+                <span className="pt-0.5">{step}</span>
+              </li>
+            ))}
+          </ol>
+          <ul className="mt-3 space-y-1.5 rounded-xl border border-line bg-surface-2 p-3 text-2xs text-fg-subtle">
+            {CAMERAFI_TIPS.map((tip) => (
+              <li key={tip} className="flex gap-1.5">
+                <i className="ri-information-line text-xs leading-4" aria-hidden />
+                <span>{tip}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-2xs text-fg-subtle">
+            Score on another phone with the CricsHub app. The overlay updates on its own, and you
+            switch graphics from this page.
+          </p>
         </Card>
       )}
     </div>
@@ -1560,7 +1621,7 @@ export default function StreamDashboard() {
   }, []);
 
   const [overlayUrl, setOverlayUrl] = useState("");
-  const [streamSoftware, setStreamSoftware] = useState<"obs" | "vmix">("obs");
+  const [streamSoftware, setStreamSoftware] = useState<StreamSoftwareChoice>("obs");
 
   // Load saved theme config from localStorage on mount
   useEffect(() => {
@@ -1880,7 +1941,7 @@ export default function StreamDashboard() {
     matchSub?.purchasedTemplateIds.includes(t.id),
   );
 
-  const swLabel = streamSoftware === "obs" ? "OBS" : "vMix";
+  const swLabel = SOFTWARE_LABEL[streamSoftware];
   const activeBannerLabel = () => {
     if (activeBanner === "none")
       return `No banner active — overlay is clear`;
@@ -1917,7 +1978,10 @@ export default function StreamDashboard() {
     copyOverlayUrl();
     toast("Overlay URL copied", {
       tone: "success",
-      description: `Add it as a Browser Source in ${swLabel}.`,
+      description:
+        streamSoftware === "camerafi"
+          ? "Add it as a Web overlay in CameraFi Live."
+          : `Add it as a Browser Source in ${swLabel}.`,
     });
   };
 
@@ -2787,6 +2851,7 @@ export default function StreamDashboard() {
               />
 
               {/* ── OBS / vMix Connection + Controls ── */}
+              {streamSoftware !== "camerafi" && (
               <ConnectionSettingsPanel
                 software={streamSoftware}
                 status={streamSoftware === "obs" ? obs.status : vmix.status}
@@ -2795,6 +2860,7 @@ export default function StreamDashboard() {
                 onConnectVmix={vmix.connect}
                 onDisconnect={streamSoftware === "obs" ? obs.disconnect : vmix.disconnect}
               />
+              )}
               {streamSoftware === "obs" && <ObsControlPanel obs={obs} />}
               {streamSoftware === "vmix" && <VmixControlPanel vmix={vmix} />}
 
@@ -2922,7 +2988,9 @@ export default function StreamDashboard() {
                     </div>
                     <p className="mt-0.5 hidden text-xs text-fg-subtle sm:block">
                       {activeBanner !== "none"
-                        ? `Displaying in your ${streamSoftware === "obs" ? "OBS" : "vMix"} browser source`
+                        ? streamSoftware === "camerafi"
+                          ? "Displaying in your CameraFi Live web overlay"
+                          : `Displaying in your ${swLabel} browser source`
                         : "Select a banner below to show it"}
                     </p>
                   </div>
