@@ -458,8 +458,8 @@ export const auctionService = {
   register: (code: string, input: RegistrationSubmit) =>
     request<MyRegistration>("POST", `/invites/${encodeURIComponent(code)}/registrations`, { body: input }),
   myRegistrations: () => request<MyRegistration[]>("GET", "/me/registrations"),
-  submitRegistrationPayment: (registrationId: string, utr: string) =>
-    request<MyRegistration>("POST", `/me/registrations/${registrationId}/payment`, { body: { utr } }),
+  submitRegistrationPayment: (registrationId: string, utr: string, screenshotUrl?: string) =>
+    request<MyRegistration>("POST", `/me/registrations/${registrationId}/payment`, { body: screenshotUrl ? { utr, screenshotUrl } : { utr } }),
   withdrawRegistration: (registrationId: string) => request<MyRegistration>("POST", `/me/registrations/${registrationId}/withdraw`),
 
   refresh,

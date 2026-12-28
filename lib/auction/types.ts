@@ -236,7 +236,8 @@ export interface RegistrationRow {
   auctionPlayerId?: string;
   sameNameAs?: string[];
   /** Missing = free registration. */
-  payment?: { status: RegistrationPaymentStatus; amount: number; utr?: string; reason?: string; submittedAt?: string };
+  /** screenshotUrl: a link to the private payment screenshot that works for 15 minutes. */
+  payment?: { status: RegistrationPaymentStatus; amount: number; utr?: string; reason?: string; submittedAt?: string; screenshotUrl?: string };
 }
 
 export type RegistrationPaymentStatus = "due" | "submitted" | "approved" | "rejected";
@@ -297,6 +298,8 @@ export interface MyRegistration {
     upiId?: string;
     payeeName?: string;
     upiLink?: string;
+    /** Ask for a screenshot of the payment with the UTR. */
+    screenshotWanted?: boolean;
   };
 }
 

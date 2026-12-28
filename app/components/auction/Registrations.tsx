@@ -856,6 +856,11 @@ function DetailSheet({ row, timezone, onClose }: { row: RegistrationRow | null; 
               View ID proof
             </a>
           )}
+          {row.payment?.screenshotUrl && (
+            <a href={row.payment.screenshotUrl} target="_blank" rel="noreferrer" className="block text-accent underline">
+              View payment screenshot
+            </a>
+          )}
           {row.reason && <Alert tone="warning" title="Reason given">{row.reason}</Alert>}
         </div>
       )}

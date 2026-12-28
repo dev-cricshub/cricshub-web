@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { Alert, Button, Field, Input, useToast } from "@/app/components/ui";
+import { Alert, Badge, Button, Field, Input, useToast } from "@/app/components/ui";
 import { buttonClasses } from "@/app/components/ui/Button";
 import { inr } from "@/lib/auction/format";
 import { auctionService } from "@/lib/auction/store";
+import { uploadFile } from "@/lib/api";
 import type { MyRegistration } from "@/lib/auction/types";
 
 /** The player's registration fee: pay the organiser by UPI, then send the UTR. Renders nothing when there's nothing to pay. */
@@ -17,6 +18,9 @@ export default function RegistrationFee({ registration, onPaid }: { registration
   const [utr, setUtr] = useState("");
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
+  const [shot, setShot] = useState<string | null>(null);
+  const [shotError, setShotError] = useState<string | undefined>();
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     setQr(null);
@@ -34,18 +38,44 @@ export default function RegistrationFee({ registration, onPaid }: { registration
     }
   };
 
-  const submit = async () => {
-    const value = utr.replace(/\s+/g, "");
-    if (!/^[A-Za-z0-9]{6,35}$/.test(value)) {
-      setError("Enter the UTR / transaction ID from your UPI app (letters and digits only).");
+  const wantShot = !!payment.screenshotWanted;
+
+  const pickShot = async (file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setShotError("Choose an image of the payment screen.");
       return;
     }
-    setError(undefined);
+    if (file.size > 5 * 1024 * 1024) {
+      setShotError("Choose an image under 5 MB.");
+      return;
+    }
+    setShotError(undefined);
+    setUploading(true);
+    try {
+      setShot(await uploadFile(file));
+    } catch {
+      setShotError("Upload failed. Try again.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const submit = async () => {
+    const value = utr.replace(/\s+/g, "");
+    const badUtr = !/^[A-Za-z0-9]{6,35}$/.test(value);
+    const noShot = wantShot && !shot;
+    setError(badUtr ? "Enter the UTR / transaction ID from your UPI app (letters and digits only)." : undefined);
+    setShotError(noShot ? "Upload a screenshot of the payment." : undefined);
+    if (badUtr || noShot) return;
     setBusy(true);
-    const result = await auctionService.submitRegistrationPayment(registration.id, value);
+    const result = await auctionService.submitRegistrationPayment(registration.id, value, wantShot ? shot ?? undefined : undefined);
     setBusy(false);
     if (!result.ok) {
-      setError(result.error);
+      if (result.fields?.some((f) => f.path === "screenshotUrl")) {
+        setShot(null);
+        setShotError(result.error);
+      } else setError(result.error);
       if (!result.fields?.length) onPaid(); // the place or the fee changed: show the current state
       return;
     }
@@ -95,7 +125,17 @@ export default function RegistrationFee({ registration, onPaid }: { registration
           <Input id={id} invalid={invalid} autoComplete="off" maxLength={50} placeholder="e.g. 425123456789" value={utr} onChange={(e) => setUtr(e.target.value)} />
         )}
       </Field>
-      <Button block disabled={busy} onClick={() => void submit()}>
+      {wantShot && (
+        <Field label="Payment screenshot" required error={shotError} hint="The screen in your UPI app that shows the payment went through. Only the organiser sees it.">
+          {({ id }) => (
+            <div className="flex flex-wrap items-center gap-3">
+              <input id={id} type="file" accept="image/*" disabled={uploading || busy} onChange={(e) => void pickShot(e.target.files?.[0])} className="text-sm" />
+              {uploading ? <span className="text-sm text-fg-muted">Uploading…</span> : shot ? <Badge tone="success">Uploaded</Badge> : null}
+            </div>
+          )}
+        </Field>
+      )}
+      <Button block disabled={busy || uploading} onClick={() => void submit()}>
         I&apos;ve paid, send to organiser
       </Button>
     </div>
